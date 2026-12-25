@@ -57,7 +57,7 @@ export default function Home() {
  />
 </a>
     <nav className={menu?"nav-links open":"nav-links"}>
-     <button onClick={()=>scrollTo("how")}>How it works</button><button onClick={()=>scrollTo("rides")}>Explore rides</button><button onClick={()=>scrollTo("why")}>Why OffiGO</button>
+     <button onClick={()=>scrollTo("how")}>How it works</button><button onClick={()=>scrollTo("rides")}>Explore rides</button><button onClick={()=>scrollTo("why")}>Why OffiGO</button><button onClick={() => {window.location.href = "tel:+919140034860"; }}>Connect with Offigo</button>
     </nav>
     <div className="nav-actions"><button className="login-btn" onClick={()=>setAuth(true)}>Log in</button><button className="nav-cta" onClick={()=>{setTab("offer");scrollTo("booking")}}>Offer a ride <ArrowUpRight size={16}/></button></div>
     <button className="mobile-menu" onClick={()=>setMenu(!menu)} aria-label="Toggle menu">{menu?<X/>:<Menu/>}</button>
