@@ -1,182 +1,148 @@
-'use client';
+ "use client";
+import { useMemo, useState } from "react";
+import {
+  ArrowRight, ArrowUpRight, Bike, BriefcaseBusiness, CalendarDays, CarFront, Check,
+  ChevronDown, Clock3, Compass, MapPin, Menu, ShieldCheck, Sparkles, Users, Wallet,
+  X, Zap, Navigation, Search, Plus, Minus, CircleHelp, Building2, Star, Route, UserRound,
+  BadgeCheck, MoveRight, Smartphone, Leaf, ChevronRight
+} from "lucide-react";
 
-import Link from 'next/link';
-
-import Header from '@/components/Header';
-
-import Install from '@/components/Install';
-
+type Ride = { id:number; name:string; role:string; from:string; to:string; time:string; date:string; type:"Car"|"Bike"; seats:number; price:number; company:string; rating:string; initials:string; color:string };
+const initialRides: Ride[] = [
+ {id:1,name:"Aarav Mehta",role:"Senior Software Engineer",from:"Wakad",to:"Hinjewadi Phase 3",time:"08:35 AM",date:"Today",type:"Car",seats:2,price:45,company:"Infosys",rating:"4.9",initials:"AM",color:"blue"},
+ {id:2,name:"Priya Nair",role:"Product Designer",from:"Baner",to:"Hinjewadi Phase 1",time:"09:00 AM",date:"Today",type:"Car",seats:1,price:55,company:"TCS",rating:"5.0",initials:"PN",color:"teal"},
+ {id:3,name:"Rohan Kulkarni",role:"QA Engineer",from:"Tathawade",to:"Hinjewadi Phase 2",time:"08:50 AM",date:"Today",type:"Bike",seats:1,price:20,company:"Capgemini",rating:"4.8",initials:"RK",color:"orange"},
+ {id:4,name:"Sneha Shah",role:"Business Analyst",from:"Pimple Saudagar",to:"Hinjewadi Phase 3",time:"09:10 AM",date:"Today",type:"Car",seats:3,price:50,company:"Wipro",rating:"4.9",initials:"SS",color:"purple"}
+];
+const money = (n:number) => `₹${n}`;
 export default function Home() {
-
-  return (
-<main className="home min-h-screen bg-[#070d19] text-white">
-<Header />
-
-      {/* ================= HERO SECTION WITH FULL BACKGROUND ================= */}
-<section className="relative min-h-[90vh] lg:min-h-screen w-full flex flex-col justify-between overflow-hidden pt-20 pb-12 px-4 sm:px-8 lg:px-16">
-
-        {/* Full Background Image Overlay */}
-<div className="absolute inset-0 z-0 overflow-hidden">
+ const [tab,setTab] = useState<"find"|"offer">("find");
+ const [mode,setMode] = useState<"Car"|"Bike">("Car");
+ const [from,setFrom] = useState("Wakad");
+ const [to,setTo] = useState("Hinjewadi");
+ const [when,setWhen] = useState("Today");
+ const [kind,setKind] = useState("One way");
+ const [search,setSearch] = useState(false);
+ const [rides,setRides] = useState(initialRides);
+ const [selected,setSelected] = useState<Ride|null>(null);
+ const [toast,setToast] = useState("");
+ const [menu,setMenu] = useState(false);
+ const [showAll,setShowAll] = useState(false);
+ const [offerFrom,setOfferFrom] = useState("Wakad");
+ const [offerTo,setOfferTo] = useState("Hinjewadi Phase 3");
+ const [offerTime,setOfferTime] = useState("08:45");
+ const [seats,setSeats] = useState(2);
+ const [price,setPrice] = useState("45");
+ const [auth,setAuth] = useState(false);
+ const filtered = useMemo(()=>rides.filter(r => (!search || (r.from.toLowerCase().includes(from.toLowerCase()) && r.to.toLowerCase().includes(to.toLowerCase()))) && r.type===mode),[rides,search,from,to,mode]);
+ const notify = (msg:string) => { setToast(msg); window.setTimeout(()=>setToast(""),2800); };
+ const scrollTo = (id:string) => { document.getElementById(id)?.scrollIntoView({behavior:"smooth"}); setMenu(false); };
+ const offerRide = () => {
+   if(!offerFrom.trim() || !offerTo.trim()) { notify("Please add pickup and destination."); return; }
+   const newRide:Ride={id:Date.now(),name:"You",role:"Office commuter",from:offerFrom,to:offerTo,time:offerTime,date:"Today",type:mode,seats,price:Number(price)||0,company:"Your company",rating:"New",initials:"YO",color:"teal"};
+   setRides([newRide,...rides]); setTab("find"); setSearch(false); notify("Your demo ride has been published."); scrollTo("rides");
+ };
+ return <main>
+  <header className="topbar">
+   <div className="nav-wrap">
+    <a className="brand" href="#">
 <img
-   src="/hero-art.jpg"
-   alt="OffiGo Hero Background"
-   className="w-full h-full object-cover object-center"
+   src="/offigo-logo.png"
+   alt="OffiGO"
+   style={{
+     height: "52px",
+     width: "auto",
+     objectFit: "contain"
+   }}
  />
- {/* Dark Gradient Overlay for text readability */}
-<div className="absolute inset-0 bg-gradient-to-r from-[#070d19]/95 via-[#070d19]/80 to-[#070d19]/30 lg:to-transparent" />
-<div className="absolute inset-0 bg-gradient-to-b from-[#070d19]/60 via-transparent to-[#070d19]" />
-</div>
+</a>
+    <nav className={menu?"nav-links open":"nav-links"}>
+     <button onClick={()=>scrollTo("how")}>How it works</button><button onClick={()=>scrollTo("rides")}>Explore rides</button><button onClick={()=>scrollTo("why")}>Why OffiGO</button>
+    </nav>
+    <div className="nav-actions"><button className="login-btn" onClick={()=>setAuth(true)}>Log in</button><button className="nav-cta" onClick={()=>{setTab("offer");scrollTo("booking")}}>Offer a ride <ArrowUpRight size={16}/></button></div>
+    <button className="mobile-menu" onClick={()=>setMenu(!menu)} aria-label="Toggle menu">{menu?<X/>:<Menu/>}</button>
+   </div>
+  </header>
 
-        {/* Hero Content */}
-<div className="relative z-10 max-w-3xl space-y-6 my-auto pt-8">
+  <section className="hero">
+   <div className="hero-grid"></div><div className="hero-inner">
+    <div className="hero-copy">
+     <div className="eyebrow"><span className="pulse"></span> THE SMARTER WAY TO GET TO WORK</div>
+     <h1>Your office commute,<br/><em>better together.</em></h1>
+     <p className="hero-desc">Find colleagues going your way. Share the ride, split the cost, and make every workday journey count.</p>
+     <div className="hero-actions"><button className="primary-btn" onClick={()=>{setTab("find");scrollTo("booking")}}>Find a ride <ArrowRight size={18}/></button><button className="outline-btn" onClick={()=>{setTab("offer");scrollTo("booking")}}>Share your ride <ArrowUpRight size={17}/></button></div>
+     <div className="trust-line"><div className="avatar-stack"><b>AM</b><b>PN</b><b>RK</b><b>+</b></div><span><strong>Commute smarter.</strong> Connect with your work community.</span></div>
+    </div>
+    <div className="hero-art">
+     <div className="orbit orbit-one"></div><div className="orbit orbit-two"></div>
+     <div className="city"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+     <div className="road"><span></span><span></span><span></span></div>
+     <div className="hero-car"><CarFront size={82} strokeWidth={1.35}/></div><div className="hero-bike"><Bike size={54} strokeWidth={1.4}/></div>
+     <div className="float-card card-safe"><ShieldCheck size={18}/><span><b>Safer together</b><small>Work community rides</small></span></div>
+     <div className="float-card card-route"><MapPin size={17}/><span><b>Same way?</b><small>Find your commute match</small></span></div>
+     <div className="art-glow"></div>
+    </div>
+   </div>
+   <div className="hero-bottom"><span><CarFront size={17}/> Carpool</span><i></i><span><Bike size={17}/> Bikepool</span><i></i><span><ShieldCheck size={17}/> Community-first</span></div>
+  </section>
 
-          {/* Brand Logo inside Hero Content */}
-<img className="hero-logo h-10 w-auto mb-2" src="/offigo-logo.png" alt="OffiGo Logo" />
+  <section className="booking-section" id="booking">
+   <div className="section-kicker">START YOUR COMMUTE</div><div className="booking-head"><div><h2>Where are you headed?</h2><p>Find a ride or offer an empty seat to someone going your way.</p></div><span className="demo-pill"><span></span> Interactive demo</span></div>
+   <div className="booking-card">
+    <div className="booking-tabs"><button className={tab==="find"?"active":""} onClick={()=>{setTab("find");setSearch(false)}}><Search size={17}/> Find a ride</button><button className={tab==="offer"?"active":""} onClick={()=>setTab("offer")}><Plus size={17}/> Offer a ride</button></div>
+    {tab==="find"? <div className="booking-form">
+      <div className="field"><label><MapPin size={14}/> PICKUP LOCATION</label><input value={from} onChange={e=>setFrom(e.target.value)} placeholder="Enter pickup area"/></div>
+      <div className="swap-icon"><MoveRight size={18}/></div>
+      <div className="field"><label><Navigation size={14}/> DROP LOCATION</label><input value={to} onChange={e=>setTo(e.target.value)} placeholder="Where to?"/></div>
+      <div className="field"><label><CalendarDays size={14}/> DATE</label><select value={when} onChange={e=>setWhen(e.target.value)}><option>Today</option><option>Tomorrow</option><option>This week</option></select></div>
+      <div className="field"><label><Route size={14}/> TRIP TYPE</label><select value={kind} onChange={e=>setKind(e.target.value)}><option>One way</option><option>Round trip</option><option>Weekly commute</option></select></div>
+      <div className="field vehicle-field"><label>VEHICLE</label><div className="vehicle-toggle"><button className={mode==="Car"?"chosen":""} onClick={()=>setMode("Car")}><CarFront size={17}/> Car</button><button className={mode==="Bike"?"chosen":""} onClick={()=>setMode("Bike")}><Bike size={17}/> Bike</button></div></div>
+      <button className="search-btn" onClick={()=>{setSearch(true);scrollTo("rides")}}>Search rides <ArrowRight size={17}/></button>
+     </div> : <div className="offer-form">
+      <div className="field"><label><MapPin size={14}/> STARTING FROM</label><input value={offerFrom} onChange={e=>setOfferFrom(e.target.value)}/></div>
+      <div className="field"><label><Navigation size={14}/> GOING TO</label><input value={offerTo} onChange={e=>setOfferTo(e.target.value)}/></div>
+      <div className="field"><label><Clock3 size={14}/> DEPARTURE</label><input type="time" value={offerTime} onChange={e=>setOfferTime(e.target.value)}/></div>
+      <div className="field"><label><Users size={14}/> AVAILABLE SEATS</label><div className="stepper"><button onClick={()=>setSeats(Math.max(1,seats-1))}><Minus size={14}/></button><b>{seats}</b><button onClick={()=>setSeats(Math.min(6,seats+1))}><Plus size={14}/></button></div></div>
+      <div className="field"><label><Wallet size={14}/> CONTRIBUTION / SEAT</label><input value={price} onChange={e=>setPrice(e.target.value)} inputMode="numeric"/></div>
+      <button className="search-btn" onClick={offerRide}>Publish demo ride <ArrowRight size={17}/></button>
+     </div>}
+    <div className="booking-foot"><ShieldCheck size={15}/> OffiGO is designed around trusted workplace commuting. Demo data only — no real bookings yet.</div>
+   </div>
+  </section>
 
-          {/* Tagline Badge */}
-<div className="tag inline-block px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-black tracking-widest text-cyan-400 uppercase bg-cyan-950/60 border border-cyan-500/30 backdrop-blur-md shadow-lg">
+  <section className="rides-section" id="rides">
+   <div className="section-kicker">COMMUTES THAT CONNECT</div><div className="section-head"><div><h2>{search?"Matching rides":"Popular rides near you"}</h2><p>{search?`Showing demo ${mode.toLowerCase()} rides for ${from} → ${to}.`:"A glimpse of how your daily ride community could look."}</p></div><button className="text-link" onClick={()=>{setSearch(false);setShowAll(!showAll)}}>{showAll?"Show featured":"View all rides"} <ArrowRight size={16}/></button></div>
+   <div className="ride-grid">{(showAll?filtered:filtered.slice(0,3)).map(r=><article className="ride-card" key={r.id}>
+    <div className="ride-card-top"><div className={`person-avatar ${r.color}`}>{r.initials}</div><div className="person-info"><b>{r.name}</b><span>{r.role}</span></div><span className="rating"><Star size={13} fill="currentColor"/> {r.rating}</span></div>
+    <div className="ride-route"><div className="route-line"><span></span><i></i><span></span></div><div className="route-points"><b>{r.from}</b><small>{r.time} · {r.date}</small><b>{r.to}</b><small>{r.company}</small></div></div>
+    <div className="ride-meta"><span>{r.type==="Car"?<CarFront size={15}/>:<Bike size={15}/>} {r.type} · {r.seats} seat{r.seats>1?"s":""}</span><strong>{money(r.price)}<small>/seat</small></strong></div>
+    <button className="request-btn" onClick={()=>setSelected(r)}>View ride <ArrowUpRight size={16}/></button>
+   </article>)}</div>
+   {filtered.length===0&&<div className="empty-state"><Compass size={30}/><b>No demo rides found</b><span>Try another vehicle type or adjust your pickup and destination.</span><button onClick={()=>{setSearch(false);setMode("Car")}}>Reset search</button></div>}
+  </section>
 
-            YOUR DAILY CORPORATE COMMUTE NETWORK
-</div>
+  <section className="how-section" id="how"><div className="section-kicker">SIMPLE BY DESIGN</div><div className="center-head"><h2>Your commute. Three easy steps.</h2><p>Less solo travel. More shared journeys.</p></div>
+   <div className="steps-grid"><div className="step-card"><div className="step-icon"><Search/></div><span>01 / FIND</span><h3>Find your route</h3><p>Enter where you live and where you work. Discover colleagues travelling your way.</p></div><div className="step-card"><div className="step-icon teal"><Users/></div><span>02 / CONNECT</span><h3>Connect & coordinate</h3><p>Check the ride details, timing and available seats before sending a request.</p></div><div className="step-card"><div className="step-icon orange"><Zap/></div><span>03 / COMMUTE</span><h3>Make the move</h3><p>Share the journey, split the commute cost and make your workday better.</p></div></div>
+  </section>
 
-          {/* Main Headline */}
-<h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.1] text-white">
+  <section className="why-section" id="why"><div className="why-copy"><div className="section-kicker">WHY OFFIGO</div><h2>Good journeys start<br/>with <em>good company.</em></h2><p>Daily office travel shouldn't feel like a daily struggle. OffiGO brings people with similar routes and work schedules closer, one shared commute at a time.</p><button className="primary-btn" onClick={()=>scrollTo("booking")}>Get started <ArrowRight size={17}/></button></div>
+   <div className="benefit-list"><div><span><ShieldCheck/></span><section><b>Work-community focused</b><p>A commute network designed around people heading to work.</p></section></div><div><span><Wallet/></span><section><b>Share the commute cost</b><p>Make better use of seats already travelling your route.</p></section></div><div><span><Leaf/></span><section><b>A lighter daily footprint</b><p>Fewer single-occupancy journeys can mean less congestion.</p></section></div></div>
+  </section>
 
-            Same Office.<br />
+  <section className="cta-band"><div><div className="section-kicker">YOUR ROUTE. YOUR COMMUNITY.</div><h2>Make your everyday<br/>commute count.</h2><p>Find your people. Share your way.</p></div><button className="cta-white" onClick={()=>scrollTo("booking")}>Explore OffiGO <ArrowRight size={17}/></button><div className="cta-decoration"><Route size={180}/></div></section>
 
-            Same Route.<br />
-<i className="not-italic text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-teal-300 to-blue-500">
+  <footer><div className="footer-main"><a className="brand footer-brand" href="#"><img
+   src="/offigo-logo.png"
+   alt="OffiGO"
+   style={{
+     height: "52px",
+     width: "auto",
+     objectFit: "contain"
+   }}
+ /></a><p>A smarter daily commute, built around your work community.</p><div className="footer-links"><button onClick={()=>scrollTo("how")}>How it works</button><button onClick={()=>scrollTo("rides")}>Explore rides</button><button onClick={()=>notify("Help centre coming soon.")}>Help centre</button></div></div><div className="footer-bottom"><span>© 2026 OffiGO. A commute network by LearnBuild Hub.</span><span>Built for better everyday journeys.</span></div></footer>
 
-              Better Together.
-</i>
-</h1>
-
-          {/* Subtitle */}
-<p className="text-sm sm:text-base text-slate-300 font-medium max-w-xl leading-relaxed">
-
-            Join verified professionals, share or book rides, and make your daily commute easier, safer and more affordable.
-</p>
-
-          {/* Action Call To Actions */}
-<div className="actions flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-2">
-<Link 
-
-              href="/login?next=book" 
-
-              className="primary px-8 py-4 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-xl shadow-cyan-500/20 transition-all hover:scale-105"
->
-
-              🚘 &nbsp; Book a Ride
-</Link>
-<Link 
-
-              href="/login?next=share" 
-
-              className="secondary px-8 py-4 rounded-full bg-slate-900/80 hover:bg-slate-800 text-white font-black text-xs uppercase tracking-wider border border-slate-700/80 backdrop-blur-md flex items-center justify-center gap-2 shadow-xl transition-all hover:scale-105"
->
-
-              👥 &nbsp; Share a Ride
-</Link>
-</div>
-
-          {/* Install PWA Prompt */}
-<div className="pt-2">
-<Install />
-</div>
-</div>
-</section>
-
-      {/* ================= HOW IT WORKS & FEATURES ================= */}
-<section id="how" className="how relative z-10 py-16 px-4 sm:px-8 lg:px-16 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
-<div className="how-left lg:col-span-7 bg-slate-900/60 border border-slate-800/80 backdrop-blur-xl p-8 sm:p-10 rounded-3xl space-y-8">
-<h2 className="text-2xl sm:text-3xl font-black text-white">How OffiGo Works</h2>
-<div className="steps space-y-6">
-<Step n="1" icon="⌕" title="Choose your route" text="Enter your office location and preferred time." />
-<Step n="2" icon="👥" title="Find a matching commute" text="View available rides from verified professionals." />
-<Step n="3" icon="✓" title="Connect & ride" text="Book or share a ride and travel together." />
-</div>
-</div>
-<div id="safety" className="features lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-4">
-<Feature icon="🛡️" title={<>Corporate<br />Verified</>} />
-<Feature icon="🚘🏍️" title={<>Car & Bike<br />Options</>} />
-<Feature icon="✓" title={<>Safe &<br />Reliable</>} />
-</div>
-</section>
-
-      {/* ================= CORPORATE COMMUTE SECTION ================= */}
-<section id="corporate" className="corporate relative z-10 py-16 px-4 sm:px-8 lg:px-16 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
-<div className="space-y-4">
-<span className="text-xs font-black tracking-widest text-cyan-400 uppercase">BUILT FOR CORPORATE COMMUTERS</span>
-<h2 className="text-3xl sm:text-4xl font-black text-white">Your office community, on the road.</h2>
-<p className="text-sm text-slate-300 leading-relaxed">
-
-            OffiGo is designed around companies, tech parks, routes and shift timings — not random city rides. Start with a focused Pune corridor and grow when the network becomes reliable.
-</p>
-</div>
-<div className="corp-card p-8 rounded-3xl bg-gradient-to-br from-blue-900/40 to-slate-900/80 border border-cyan-500/30 backdrop-blur-xl text-center space-y-2 shadow-2xl">
-<b className="block text-xl font-black text-cyan-300">Wakad → Hinjewadi</b>
-<span className="block text-xs font-semibold text-slate-400">Example launch corridor</span>
-<strong className="block text-5xl font-black text-white pt-2">₹5</strong>
-<small className="block text-xs text-slate-400 uppercase tracking-wider">platform fee after free rides</small>
-</div>
-</section>
-
-      {/* ================= FAQ SECTION ================= */}
-<section id="faq" className="faq relative z-10 py-16 px-4 sm:px-8 lg:px-16 max-w-4xl mx-auto space-y-6">
-<h2 className="text-3xl font-black text-white text-center mb-8">Frequently Asked</h2>
-<div className="space-y-4">
-<details className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800 cursor-pointer">
-<summary className="font-bold text-sm text-white">Is OffiGo only for office commuting?</summary>
-<p className="mt-3 text-xs text-slate-300 leading-relaxed">Yes. The first version is focused on recurring home-to-office and office-to-home commuting.</p>
-</details>
-<details className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800 cursor-pointer">
-<summary className="font-bold text-sm text-white">Can I choose a car or bike?</summary>
-<p className="mt-3 text-xs text-slate-300 leading-relaxed">Yes. Ride results can be filtered by vehicle type.</p>
-</details>
-<details className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800 cursor-pointer">
-<summary className="font-bold text-sm text-white">Do I need company verification?</summary>
-<p className="mt-3 text-xs text-slate-300 leading-relaxed">Booking and ride sharing will require mobile OTP followed by corporate verification.</p>
-</details>
-</div>
-</section>
-
-      {/* ================= FOOTER ================= */}
-<footer id="contact" className="relative z-10 border-t border-slate-800/80 py-10 px-4 text-center space-y-3 bg-slate-950">
-<img className="h-8 w-auto mx-auto" src="/offigo-logo.png" alt="OffiGo Logo" />
-<span className="block text-xs text-slate-400 font-semibold">OffiGo — Your Daily Corporate Commute Network</span>
-<small className="block text-[10px] text-slate-500 uppercase tracking-wider">Powered by LearnBuild Hub</small>
-</footer>
-</main>
-
-  );
-
+  {selected&&<div className="modal-backdrop" onClick={()=>setSelected(null)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setSelected(null)}><X size={18}/></button><div className="modal-kicker">RIDE DETAILS</div><div className="ride-card-top modal-person"><div className={`person-avatar ${selected.color}`}>{selected.initials}</div><div className="person-info"><b>{selected.name}</b><span>{selected.role} · {selected.company}</span></div><span className="rating"><Star size={13} fill="currentColor"/> {selected.rating}</span></div><div className="modal-route"><b>{selected.from}</b><MoveRight/><b>{selected.to}</b></div><div className="modal-facts"><span><Clock3/> {selected.time}</span><span>{selected.type==="Car"?<CarFront/>:<Bike/>} {selected.type}</span><span><Users/> {selected.seats} seats available</span><span><Wallet/> {money(selected.price)} / seat</span></div><div className="modal-note"><ShieldCheck size={18}/> In the live product, you’ll sign in and verify your workplace before requesting a ride.</div><button className="search-btn full" onClick={()=>{setSelected(null);setAuth(true)}}>Request to join <ArrowRight size={17}/></button></div></div>}
+  {auth&&<div className="modal-backdrop" onClick={()=>setAuth(false)}><div className="modal auth-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setAuth(false)}><X size={18}/></button><div className="auth-logo"><span className="brand-mark"><Route/></span></div><div className="modal-kicker">WELCOME TO OFFIGO</div><h2>Sign in to your commute community.</h2><p className="auth-copy">Mobile OTP sign-in will be connected in the next development phase.</p><label className="phone-label">MOBILE NUMBER</label><div className="phone-input"><span>+91</span><input placeholder="Enter 10-digit mobile number" maxLength={10}/></div><button className="search-btn full" onClick={()=>{setAuth(false);notify("Login is a frontend preview. OTP will be connected later.")}}>Continue <ArrowRight size={17}/></button><small className="terms">By continuing, you agree to OffiGO's Terms & Privacy Policy.</small></div></div>}
+  {toast&&<div className="toast"><Check size={17}/>{toast}</div>}
+ </main>;
 }
-
-function Step({ n, icon, title, text }: { n: string, icon: string, title: string, text: string }) { 
-
-  return (
-<div className="step flex items-start gap-4">
-<b className="w-10 h-10 rounded-2xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 flex items-center justify-center shrink-0 font-bold text-lg">{icon}</b>
-<div>
-<em className="not-italic text-[10px] font-black uppercase text-cyan-400 tracking-wider">Step {n}</em>
-<h3 className="text-base font-bold text-white">{title}</h3>
-<p className="text-xs text-slate-300 mt-0.5">{text}</p>
-</div>
-</div>
-
-  );
-
-}; 
-
-function Feature({ icon, title }: { icon: string, title: React.ReactNode }) { 
-
-  return (
-<div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-xl flex items-center gap-4">
-<b className="text-2xl">{icon}</b>
-<strong className="text-xs font-bold text-white leading-snug">{title}</strong>
-</div>
-
-  );
-
-}
- 
