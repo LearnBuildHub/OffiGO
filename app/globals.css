@@ -155,11 +155,7 @@ body{
 
   overflow: hidden;
 
-  background:
-
-    radial-gradient(ellipse at 50% 35%, rgba(0, 105, 255, 0.38), transparent 55%),
-
-    linear-gradient(180deg, #061943 0%, #03102b 60%, #02091c 100%);
+  background: #061536;
 
   animation: splashFadeIn 0.5s ease;
 
@@ -250,11 +246,12 @@ body{
 
   width: 100%;
 
-  max-width: 430px;
+  max-width: 520px;
 
   height: auto;
 
   object-fit: contain;
+  transform: scale(1.12);
 
 }
 
@@ -268,7 +265,7 @@ body{
 
   gap: 10px;
 
-  margin-top: 22px;
+  margin-top: 30px;
 
 }
 
