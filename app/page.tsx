@@ -185,7 +185,8 @@ export default function Home() {
 
     departure_time: offerTime,
 
-    available_seats: seats,
+    available_seats: mode === "Bike" ? 1 : seats,
+ 
 
     vehicle_type: mode,
 
@@ -304,6 +305,38 @@ export default function Home() {
       <div className="field vehicle-field"><label>VEHICLE</label><div className="vehicle-toggle"><button className={mode==="Car"?"chosen":""} onClick={()=>setMode("Car")}><CarFront size={17}/> Car</button><button className={mode==="Bike"?"chosen":""} onClick={()=>setMode("Bike")}><Bike size={17}/> Bike</button></div></div>
       <button className="search-btn" onClick={()=>{setSearch(true);scrollTo("rides")}}>Search rides <ArrowRight size={17}/></button>
      </div> : <div className="offer-form">
+      <div className="field vehicle-field">
+<label>VEHICLE TYPE</label>
+<div className="vehicle-toggle">
+<button
+
+      type="button"
+
+      className={mode === "Car" ? "chosen" : ""}
+
+      onClick={() => setMode("Car")}
+>
+<CarFront size={17}/> Car
+</button>
+<button
+
+      type="button"
+
+      className={mode === "Bike" ? "chosen" : ""}
+
+      onClick={() => {
+
+        setMode("Bike");
+
+        setSeats(1);
+
+      }}
+>
+<Bike size={17}/> Bike
+</button>
+</div>
+</div>
+ 
       <div className="field"><label>DRIVER NAME</label><input value={driverName} onChange={e => setDriverName(e.target.value)} placeholder="Enter your full name"/></div>
       <div className="field"><label>MOBILE NUMBER</label><input type="tel" value={driverPhone} onChange={e => setDriverPhone(e.target.value)} placeholder="Enter 10-digit mobile number" maxLength={10}/></div>
       <div className="field"><label>COMPANY NAME</label><input value={company} onChange={e => setCompany(e.target.value)} placeholder="e.g. Capgemini, Infosys"/></div>
@@ -312,7 +345,7 @@ export default function Home() {
       <div className="field"><label><Navigation size={14}/> GOING TO</label><input value={offerTo} onChange={e=>setOfferTo(e.target.value)}/></div>
       <div className="field"><label><CalendarDays size={14}/> RIDE DATE</label><input type="date" value={offerDate} onChange={e => setOfferDate(e.target.value)}/></div>
       <div className="field"><label><Clock3 size={14}/> DEPARTURE</label><input type="time" value={offerTime} onChange={e=>setOfferTime(e.target.value)}/></div>
-      <div className="field"><label><Users size={14}/> AVAILABLE SEATS</label><div className="stepper"><button onClick={()=>setSeats(Math.max(1,seats-1))}><Minus size={14}/></button><b>{seats}</b><button onClick={()=>setSeats(Math.min(6,seats+1))}><Plus size={14}/></button></div></div>
+      <div className="field"><label><Users size={14}/> AVAILABLE SEATS</label><div className="stepper"><button type="button" disabled={mode === "Bike" || seats <= 1} onClick={() => setSeats(Math.max(1, seats - 1))}><Minus size={14}/></button><b>{mode === "Bike" ? 1 : seats}</b><button type="button" disabled={mode === "Bike" || seats >= 6} onClick={() => setSeats(Math.min(6, seats + 1))}><Plus size={14}/></button></div></div>
       <div className="field"><label><Wallet size={14}/> CONTRIBUTION / SEAT</label><input value={price} onChange={e=>setPrice(e.target.value)} inputMode="numeric"/></div>
       <button className="search-btn" onClick={offerRide}>Publish demo ride <ArrowRight size={17}/></button>
      </div>}
