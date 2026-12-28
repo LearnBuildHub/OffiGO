@@ -45,11 +45,144 @@ export default function Home() {
  const filtered = useMemo(()=>rides.filter(r => (!search || (r.from.toLowerCase().includes(from.toLowerCase()) && r.to.toLowerCase().includes(to.toLowerCase()))) && r.type===mode),[rides,search,from,to,mode]);
  const notify = (msg:string) => { setToast(msg); window.setTimeout(()=>setToast(""),2800); };
  const scrollTo = (id:string) => { document.getElementById(id)?.scrollIntoView({behavior:"smooth"}); setMenu(false); };
- const offerRide = () => {
-   if(!offerFrom.trim() || !offerTo.trim()) { notify("Please add pickup and destination."); return; }
-   const newRide:Ride={id:Date.now(),name:"You",role:"Office commuter",from:offerFrom,to:offerTo,time:offerTime,date:"Today",type:mode,seats,price:Number(price)||0,company:"Your company",rating:"New",initials:"YO",color:"teal"};
-   setRides([newRide,...rides]); setTab("find"); setSearch(false); notify("Your demo ride has been published."); scrollTo("rides");
- };
+ const offerRide = async () => {
+
+  if (!driverName.trim()) {
+
+    notify("Please enter your name.");
+
+    return;
+
+  }
+
+  if (!/^[0-9]{10}$/.test(driverPhone)) {
+
+    notify("Please enter a valid 10-digit mobile number.");
+
+    return;
+
+  }
+
+  if (!company.trim()) {
+
+    notify("Please enter your company name.");
+
+    return;
+
+  }
+
+  if (!offerFrom.trim() || !offerTo.trim()) {
+
+    notify("Please add pickup and destination.");
+
+    return;
+
+  }
+
+  if (offerFrom.trim().toLowerCase() === offerTo.trim().toLowerCase()) {
+
+    notify("Pickup and destination cannot be the same.");
+
+    return;
+
+  }
+
+  if (!offerDate) {
+
+    notify("Please select a ride date.");
+
+    return;
+
+  }
+
+  const ridePrice = Number(price);
+
+  if (!Number.isFinite(ridePrice) || ridePrice < 0) {
+
+    notify("Please enter a valid contribution amount.");
+
+    return;
+
+  }
+
+  const { error } = await supabase.from("rides").insert({
+
+    driver_name: driverName.trim(),
+
+    phone: driverPhone,
+
+    company: company.trim(),
+
+    from_location: offerFrom.trim(),
+
+    to_location: offerTo.trim(),
+
+    ride_date: offerDate,
+
+    departure_time: offerTime,
+
+    available_seats: seats,
+
+    vehicle_type: mode,
+
+    price: ridePrice
+
+  });
+
+  if (error) {
+
+    console.error("Ride publish error:", error);
+
+    notify("Ride could not be published. Please try again.");
+
+    return;
+
+  }
+
+  const newRide: Ride = {
+
+    id: Date.now(),
+
+    name: driverName.trim(),
+
+    role: "Office commuter",
+
+    from: offerFrom.trim(),
+
+    to: offerTo.trim(),
+
+    time: offerTime,
+
+    date: offerDate,
+
+    type: mode,
+
+    seats,
+
+    price: ridePrice,
+
+    company: company.trim(),
+
+    rating: "New",
+
+    initials: driverName.trim().slice(0, 2).toUpperCase(),
+
+    color: "teal"
+
+  };
+
+  setRides(prev => [newRide, ...prev]);
+
+  setTab("find");
+
+  setSearch(false);
+
+  notify("Your ride has been published successfully!");
+
+  scrollTo("rides");
+
+};
+ 
  return <main>
   <header className="topbar">
    <div className="nav-wrap">
