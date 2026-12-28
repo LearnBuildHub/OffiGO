@@ -333,23 +333,25 @@ const handleInstallApp = async () => {
 <div className="splash-content">
 <img
 
-        src="/offigo-logo.png"
+    src="/offigo-logo.png"
 
-        alt="OffiGO"
+    alt="OffiGO"
 
-        className="splash-logo"
+    className="splash-logo"
 
-      />
-<h1>
+  />
+<p className="splash-tagline">
 
-        Offi<span>GO</span>
-</h1>
-<p>Your Daily Corporate Commute Network</p>
-<div className="splash-loader">
-<span />
+    Your Daily Corporate Commute Network
+</p>
+<div className="splash-dots">
+<span></span>
+<span></span>
+<span></span>
 </div>
 <small>Getting you closer...</small>
 </div>
+ 
 </div>
 
 )}
