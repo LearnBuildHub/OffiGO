@@ -28,6 +28,78 @@ export default function Home() {
  const [selected,setSelected] = useState<Ride|null>(null);
  const [toast,setToast] = useState("");
  const [menu,setMenu] = useState(false);
+ const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+
+const [isInstalled, setIsInstalled] = useState(false);
+
+useEffect(() => {
+
+  const isStandalone =
+
+    window.matchMedia("(display-mode: standalone)").matches ||
+
+    (navigator as any).standalone === true;
+
+  if (isStandalone) setIsInstalled(true);
+
+  const handleBeforeInstall = (e: Event) => {
+
+    e.preventDefault();
+
+    setDeferredPrompt(e);
+
+  };
+
+  const handleInstalled = () => {
+
+    setIsInstalled(true);
+
+    setDeferredPrompt(null);
+
+  };
+
+  window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+
+  window.addEventListener("appinstalled", handleInstalled);
+
+  return () => {
+
+    window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+
+    window.removeEventListener("appinstalled", handleInstalled);
+
+  };
+
+}, []);
+
+const handleInstallApp = async () => {
+
+  if (deferredPrompt) {
+
+    await (deferredPrompt as any).prompt();
+
+    await (deferredPrompt as any).userChoice;
+
+    setDeferredPrompt(null);
+
+  } else {
+
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+    notify(
+
+      isIOS
+
+        ? "Tap Share and select Add to Home Screen."
+
+        : "Use your browser menu to install OffiGO."
+
+    );
+
+  }
+
+};
+ 
  const [showAll,setShowAll] = useState(false);
  const [offerFrom,setOfferFrom] = useState("Wakad");
  const [driverName, setDriverName] = useState("");
@@ -265,7 +337,7 @@ export default function Home() {
     <nav className={menu?"nav-links open":"nav-links"}>
      <button onClick={()=>scrollTo("how")}>How it works</button><button onClick={()=>scrollTo("rides")}>Explore rides</button><button onClick={()=>scrollTo("why")}>Why OffiGO</button><button onClick={() => {window.location.href = "tel:+919140034860"; }}>Connect with Offigo</button>
     </nav>
-    <div className="nav-actions"><button className="login-btn" onClick={()=>setAuth(true)}>Log in</button><button className="nav-cta" onClick={()=>{setTab("offer");scrollTo("booking")}}>Offer a ride <ArrowUpRight size={16}/></button></div>
+    <div className="nav-actions"><button className="login-btn" onClick={()=>setAuth(true)}>Log in</button>{!isInstalled && (<button className="nav-cta" onClick={handleInstallApp}>Install App <ArrowRight size={17}/></button>)}</div>
     <button className="mobile-menu" onClick={()=>setMenu(!menu)} aria-label="Toggle menu">{menu?<X/>:<Menu/>}</button>
    </div>
   </header>
