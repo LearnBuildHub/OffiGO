@@ -176,8 +176,19 @@ const handleInstallApp = async () => {
 
     }));
 
-    setRides(actualRides);
-    setTimeout(() => {
+  const now = new Date();
+
+const upcomingRides = actualRides.filter((ride) => {
+
+  const rideDateTime = new Date(`${ride.date}T${ride.time}`);
+
+  return rideDateTime > now;
+
+});
+
+setRides(upcomingRides);
+ 
+setTimeout(() => {
  setIsAppLoading(false);
 }, 3000);
  
