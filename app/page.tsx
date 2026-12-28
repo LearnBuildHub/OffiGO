@@ -30,6 +30,9 @@ export default function Home() {
  const [menu,setMenu] = useState(false);
  const [showAll,setShowAll] = useState(false);
  const [offerFrom,setOfferFrom] = useState("Wakad");
+ const [driverName, setDriverName] = useState("");
+ const [driverPhone, setDriverPhone] = useState("");
+ const [company, setCompany] = useState("");
  const [offerTo,setOfferTo] = useState("Hinjewadi Phase 3");
  const [offerTime,setOfferTime] = useState("08:45");
  const [seats,setSeats] = useState(2);
