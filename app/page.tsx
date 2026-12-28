@@ -31,7 +31,8 @@ export default function Home() {
  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
 const [isInstalled, setIsInstalled] = useState(false);
-
+const [isAppLoading, setIsAppLoading] = useState(true);
+ 
 useEffect(() => {
 
   const isStandalone =
@@ -135,7 +136,8 @@ const handleInstallApp = async () => {
       console.error("Load rides error:", error);
 
       notify("Could not load rides. Please refresh.");
-
+      setIsAppLoading(false);
+ 
       return;
 
     }
@@ -173,7 +175,8 @@ const handleInstallApp = async () => {
     }));
 
     setRides(actualRides);
-
+    setIsAppLoading(false);
+ 
   };
 
   loadRides();
@@ -321,6 +324,32 @@ const handleInstallApp = async () => {
 };
  
  return <main>
+  {isAppLoading && (
+<div className="splash-screen">
+<div className="splash-content">
+<img
+
+        src="/offigo-logo.png"
+
+        alt="OffiGO"
+
+        className="splash-logo"
+
+      />
+<h1>
+
+        Offi<span>GO</span>
+</h1>
+<p>Your Daily Corporate Commute Network</p>
+<div className="splash-loader">
+<span />
+</div>
+<small>Getting you closer...</small>
+</div>
+</div>
+
+)}
+ 
   <header className="topbar">
    <div className="nav-wrap">
     <a className="brand" href="#">
