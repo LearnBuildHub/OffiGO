@@ -115,6 +115,9 @@ const handleInstallApp = async () => {
  const [seats,setSeats] = useState(2);
  const [price,setPrice] = useState("45");
  const [auth,setAuth] = useState(false);
+ const [authPhone, setAuthPhone] = useState("");
+ const [otp, setOtp] = useState("");
+ const [otpSent, setOtpSent] = useState(false);
  const filtered = useMemo(()=>rides.filter(r => (!search || (r.from.toLowerCase().includes(from.toLowerCase()) && r.to.toLowerCase().includes(to.toLowerCase()))) && r.type===mode),[rides,search,from,to,mode]);
  const notify = (msg:string) => { setToast(msg); window.setTimeout(()=>setToast(""),2800); };
  useEffect(() => {
