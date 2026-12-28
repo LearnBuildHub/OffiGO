@@ -332,7 +332,7 @@ const handleInstallApp = async () => {
 <div className="splash-screen">
 <div className="splash-content">
 <img
-   src="/offigo-splash.webp"
+   src="/offigo-splash.png"
    alt="OffiGO"
    className="splash-image"
  />
