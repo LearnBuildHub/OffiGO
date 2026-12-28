@@ -136,7 +136,9 @@ const handleInstallApp = async () => {
       console.error("Load rides error:", error);
 
       notify("Could not load rides. Please refresh.");
-      setIsAppLoading(false);
+      setTimeout(() => {
+ setIsAppLoading(false);
+}, 3000);
  
       return;
 
@@ -175,7 +177,9 @@ const handleInstallApp = async () => {
     }));
 
     setRides(actualRides);
-    setIsAppLoading(false);
+    setTimeout(() => {
+ setIsAppLoading(false);
+}, 3000);
  
   };
 
