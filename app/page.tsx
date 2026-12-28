@@ -1,5 +1,5 @@
  "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   ArrowRight, ArrowUpRight, Bike, BriefcaseBusiness, CalendarDays, CarFront, Check,
@@ -8,7 +8,7 @@ import {
   BadgeCheck, MoveRight, Smartphone, Leaf, ChevronRight
 } from "lucide-react";
 
-type Ride = { id:number; name:string; role:string; from:string; to:string; time:string; date:string; type:"Car"|"Bike"; seats:number; price:number; company:string; rating:string; initials:string; color:string };
+type Ride = { id:string | number; name:string; role:string; from:string; to:string; time:string; date:string; type:"Car"|"Bike"; seats:number; price:number; company:string; rating:string; initials:string; color:string };
 const initialRides: Ride[] = [
  {id:1,name:"Aarav Mehta",role:"Senior Software Engineer",from:"Wakad",to:"Hinjewadi Phase 3",time:"08:35 AM",date:"Today",type:"Car",seats:2,price:45,company:"Infosys",rating:"4.9",initials:"AM",color:"blue"},
  {id:2,name:"Priya Nair",role:"Product Designer",from:"Baner",to:"Hinjewadi Phase 1",time:"09:00 AM",date:"Today",type:"Car",seats:1,price:55,company:"TCS",rating:"5.0",initials:"PN",color:"teal"},
@@ -24,7 +24,7 @@ export default function Home() {
  const [when,setWhen] = useState("Today");
  const [kind,setKind] = useState("One way");
  const [search,setSearch] = useState(false);
- const [rides,setRides] = useState(initialRides);
+ const [rides,setRides] = useState<Ride[]>([]);
  const [selected,setSelected] = useState<Ride|null>(null);
  const [toast,setToast] = useState("");
  const [menu,setMenu] = useState(false);
@@ -44,6 +44,70 @@ export default function Home() {
  const [auth,setAuth] = useState(false);
  const filtered = useMemo(()=>rides.filter(r => (!search || (r.from.toLowerCase().includes(from.toLowerCase()) && r.to.toLowerCase().includes(to.toLowerCase()))) && r.type===mode),[rides,search,from,to,mode]);
  const notify = (msg:string) => { setToast(msg); window.setTimeout(()=>setToast(""),2800); };
+ useEffect(() => {
+
+  const loadRides = async () => {
+
+    const { data, error } = await supabase
+
+      .from("available_rides")
+
+      .select("*")
+
+      .order("ride_date", { ascending: true })
+
+      .order("departure_time", { ascending: true });
+
+    if (error) {
+
+      console.error("Load rides error:", error);
+
+      notify("Could not load rides. Please refresh.");
+
+      return;
+
+    }
+
+    const actualRides: Ride[] = (data || []).map((r) => ({
+
+      id: r.id,
+
+      name: r.driver_name,
+
+      role: "Office commuter",
+
+      from: r.from_location,
+
+      to: r.to_location,
+
+      time: r.departure_time,
+
+      date: r.ride_date,
+
+      type: r.vehicle_type === "Bike" ? "Bike" : "Car",
+
+      seats: r.available_seats,
+
+      price: Number(r.price),
+
+      company: r.company || "Office commuter",
+
+      rating: "New",
+
+      initials: (r.driver_name || "OF").slice(0, 2).toUpperCase(),
+
+      color: "teal"
+
+    }));
+
+    setRides(actualRides);
+
+  };
+
+  loadRides();
+
+}, []);
+ 
  const scrollTo = (id:string) => { document.getElementById(id)?.scrollIntoView({behavior:"smooth"}); setMenu(false); };
  const offerRide = async () => {
 
