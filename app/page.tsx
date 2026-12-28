@@ -1,5 +1,6 @@
  "use client";
 import { useMemo, useState } from "react";
+import { supabase } from "@/lib/supabase";
 import {
   ArrowRight, ArrowUpRight, Bike, BriefcaseBusiness, CalendarDays, CarFront, Check,
   ChevronDown, Clock3, Compass, MapPin, Menu, ShieldCheck, Sparkles, Users, Wallet,
