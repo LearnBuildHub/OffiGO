@@ -115,6 +115,7 @@ const handleInstallApp = async () => {
  const [seats,setSeats] = useState(2);
  const [price,setPrice] = useState("45");
  const [auth,setAuth] = useState(false);
+ const [isLoggedIn, setIsLoggedIn] = useState(false);
  const [authPhone, setAuthPhone] = useState("");
  const [otp, setOtp] = useState("");
  const [otpSent, setOtpSent] = useState(false);
