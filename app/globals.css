@@ -137,3 +137,241 @@ body{
     padding-right:18px;
   }
 }
+/* OffiGO Splash Screen */
+
+.splash-screen {
+
+  position: fixed;
+
+  inset: 0;
+
+  z-index: 99999;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  overflow: hidden;
+
+  background:
+
+    radial-gradient(ellipse at 50% 35%, rgba(0, 105, 255, 0.38), transparent 55%),
+
+    linear-gradient(180deg, #061943 0%, #03102b 60%, #02091c 100%);
+
+  animation: splashFadeIn 0.5s ease;
+
+}
+
+.splash-screen::before {
+
+  content: "";
+
+  position: absolute;
+
+  inset: 0;
+
+  background:
+
+    linear-gradient(90deg, transparent, rgba(0, 190, 255, 0.08), transparent),
+
+    repeating-linear-gradient(
+
+      120deg,
+
+      transparent 0px,
+
+      transparent 70px,
+
+      rgba(0, 180, 255, 0.035) 71px,
+
+      transparent 72px
+
+    );
+
+}
+
+.splash-screen::after {
+
+  content: "";
+
+  position: absolute;
+
+  bottom: -100px;
+
+  left: -20%;
+
+  width: 140%;
+
+  height: 260px;
+
+  background: radial-gradient(
+
+    ellipse,
+
+    rgba(0, 190, 255, 0.35),
+
+    rgba(0, 90, 255, 0.12) 35%,
+
+    transparent 70%
+
+  );
+
+}
+
+.splash-content {
+
+  position: relative;
+
+  z-index: 2;
+
+  width: 100%;
+
+  display: flex;
+
+  align-items: center;
+
+  flex-direction: column;
+
+  text-align: center;
+
+  padding: 24px;
+
+  animation: splashRise 1s ease;
+
+}
+
+.splash-logo {
+
+  width: 180px;
+
+  height: 180px;
+
+  object-fit: contain;
+
+  filter: drop-shadow(0 0 25px rgba(0, 190, 255, 0.45));
+
+  animation: splashGlow 2s infinite alternate;
+
+}
+
+.splash-content h1 {
+
+  margin: 12px 0 0;
+
+  color: white;
+
+  font-size: 58px;
+
+  font-weight: 800;
+
+  font-style: italic;
+
+  letter-spacing: -3px;
+
+}
+
+.splash-content h1 span {
+
+  background: linear-gradient(90deg, #00d9ff, #00e5b0);
+
+  -webkit-background-clip: text;
+
+  background-clip: text;
+
+  color: transparent;
+
+}
+
+.splash-content p {
+
+  color: #dceaff;
+
+  font-size: 14px;
+
+  letter-spacing: 1.5px;
+
+  margin-top: 8px;
+
+}
+
+.splash-loader {
+
+  width: 145px;
+
+  height: 3px;
+
+  margin-top: 75px;
+
+  border-radius: 10px;
+
+  overflow: hidden;
+
+  background: rgba(255,255,255,0.15);
+
+}
+
+.splash-loader span {
+
+  display: block;
+
+  width: 45%;
+
+  height: 100%;
+
+  border-radius: 10px;
+
+  background: #00d9ff;
+
+  box-shadow: 0 0 15px #00d9ff;
+
+  animation: splashProgress 1.5s infinite ease-in-out;
+
+}
+
+.splash-content small {
+
+  margin-top: 18px;
+
+  color: #dceaff;
+
+  font-size: 12px;
+
+  letter-spacing: 1px;
+
+}
+
+@keyframes splashProgress {
+
+  from { transform: translateX(-110%); }
+
+  to { transform: translateX(330%); }
+
+}
+
+@keyframes splashGlow {
+
+  from { filter: drop-shadow(0 0 12px rgba(0,190,255,.25)); }
+
+  to { filter: drop-shadow(0 0 30px rgba(0,190,255,.65)); }
+
+}
+
+@keyframes splashRise {
+
+  from { opacity: 0; transform: translateY(20px); }
+
+  to { opacity: 1; transform: translateY(0); }
+
+}
+
+@keyframes splashFadeIn {
+
+  from { opacity: 0; }
+
+  to { opacity: 1; }
+
+}
+ 
