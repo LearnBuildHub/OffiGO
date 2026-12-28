@@ -566,7 +566,96 @@ setTimeout(() => {
  /></a><p>A smarter daily commute, built around your work community.</p><div className="footer-links"><button onClick={()=>scrollTo("how")}>How it works</button><button onClick={()=>scrollTo("rides")}>Explore rides</button><button onClick={()=>notify("Help centre coming soon.")}>Help centre</button></div></div><div className="footer-bottom"><span>© 2026 OffiGO. A commute network by LearnBuild Hub.</span><span>Built for better everyday journeys.</span></div></footer>
 
   {selected&&<div className="modal-backdrop" onClick={()=>setSelected(null)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setSelected(null)}><X size={18}/></button><div className="modal-kicker">RIDE DETAILS</div><div className="ride-card-top modal-person"><div className={`person-avatar ${selected.color}`}>{selected.initials}</div><div className="person-info"><b>{selected.name}</b><span>{selected.role} · {selected.company}</span></div><span className="rating"><Star size={13} fill="currentColor"/> {selected.rating}</span></div><div className="modal-route"><b>{selected.from}</b><MoveRight/><b>{selected.to}</b></div><div className="modal-facts"><span><Clock3/> {selected.time}</span><span>{selected.type==="Car"?<CarFront/>:<Bike/>} {selected.type}</span><span><Users/> {selected.seats} seats available</span><span><Wallet/> {money(selected.price)} / seat</span></div><div className="modal-note"><ShieldCheck size={18}/> In the live product, you’ll sign in and verify your workplace before requesting a ride.</div><button className="search-btn full" onClick={()=>{setSelected(null);setAuth(true)}}>Request to join <ArrowRight size={17}/></button></div></div>}
-  {auth&&<div className="modal-backdrop" onClick={()=>setAuth(false)}><div className="modal auth-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setAuth(false)}><X size={18}/></button><div className="auth-logo"><span className="brand-mark"><Route/></span></div><div className="modal-kicker">WELCOME TO OFFIGO</div><h2>Sign in to your commute community.</h2><p className="auth-copy">Mobile OTP sign-in will be connected in the next development phase.</p><label className="phone-label">MOBILE NUMBER</label><div className="phone-input"><span>+91</span><input placeholder="Enter 10-digit mobile number" maxLength={10}/></div><button className="search-btn full" onClick={()=>{setAuth(false);notify("Login is a frontend preview. OTP will be connected later.")}}>Continue <ArrowRight size={17}/></button><small className="terms">By continuing, you agree to OffiGO's Terms & Privacy Policy.</small></div></div>}
+ {auth && (
+<div className="modal-backdrop" onClick={() => setAuth(false)}>
+<div className="modal auth-modal" onClick={e => e.stopPropagation()}>
+<button className="modal-close" onClick={() => setAuth(false)}>
+<X size={18}/>
+</button>
+<div className="auth-logo">
+<span className="brand-mark"><Route/></span>
+</div>
+<div className="modal-kicker">WELCOME TO OFFIGO</div>
+<h2>{otpSent ? "Verify your mobile number." : "Sign in to your commute community."}</h2>
+<p className="auth-copy">
+
+        {otpSent
+
+          ? `Enter the 6-digit OTP sent to +91 ${authPhone}`
+
+          : "Enter your mobile number to continue."}
+</p>
+
+      {!otpSent ? (
+<>
+<label className="phone-label">MOBILE NUMBER</label>
+<div className="phone-input">
+<span>+91</span>
+<input
+
+              type="tel"
+
+              placeholder="Enter 10-digit mobile number"
+
+              maxLength={10}
+
+              value={authPhone}
+
+              onChange={e => setAuthPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+
+            />
+</div>
+<button className="search-btn full" onClick={sendOTP}>
+
+            Send OTP <ArrowRight size={17}/>
+</button>
+</>
+
+      ) : (
+<>
+<label className="phone-label">ENTER OTP</label>
+<div className="phone-input">
+<input
+
+              type="tel"
+
+              placeholder="Enter 6-digit OTP"
+
+              maxLength={6}
+
+              value={otp}
+
+              onChange={e => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+
+            />
+</div>
+<button className="search-btn full" onClick={verifyOTP}>
+
+            Verify & Login <ArrowRight size={17}/>
+</button>
+<button
+
+            className="search-btn full"
+
+            style={{marginTop: 10, background: "transparent", color: "inherit", border: "1px solid currentColor"}}
+
+            onClick={() => {setOtpSent(false); setOtp("");}}
+>
+
+            Change Mobile Number
+</button>
+</>
+
+      )}
+<small className="terms">
+
+        By continuing, you agree to OffiGO's Terms & Privacy Policy.
+</small>
+</div>
+</div>
+
+)}
+ 
   {toast&&<div className="toast"><Check size={17}/>{toast}</div>}
  </main>;
 }
