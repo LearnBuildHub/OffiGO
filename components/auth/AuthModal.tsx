@@ -26,6 +26,10 @@ import {
 
   UserPlus,
 
+  CarFront,
+
+  Bike.
+
 } from "lucide-react";
 
 type AuthModalProps = {
@@ -180,26 +184,8 @@ export default function AuthModal({
 
   return (
 <div className="modal-backdrop auth-modal-backdrop">
-<div
-
-        className="modal auth-modal-card"
-
-        role="dialog"
-
-        aria-modal="true"
-
-        aria-labelledby="auth-modal-title"
->
-<button
-
-          type="button"
-
-          onClick={onClose}
-
-          className="modal-close auth-modal-close"
-
-          aria-label="Close"
->
+<div className="modal auth-modal-card" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+<button type="button" onClick={onClose} className="modal-close auth-modal-close" aria-label="Close">
 <X size={18} />
 </button>
 <div className="auth-modal-header">
