@@ -488,29 +488,48 @@ setTimeout(() => {
     <nav className={menu?"nav-links open":"nav-links"}>
      <button onClick={()=>scrollTo("how")}>How it works</button><button onClick={()=>scrollTo("rides")}>Explore rides</button><button onClick={()=>scrollTo("why")}>Why OffiGO</button><button onClick={() => {window.location.href = "tel:+919140034860"; }}>Connect with Offigo</button>
     </nav>
-    <div className="nav-actions">{!isLoggedIn ? (<><button className="login-btn" onClick={() => setAuth(true)}>Login / Signup</button>{!isInstalled && (<button className="nav-cta" onClick={handleInstallApp}>Install App <ArrowRight size={17}/>
-</button> )}</>) : (
-<div className="profile-wrapper" style={{position: "relative"}}><button className="login-btn" onClick={() => setProfileMenu(!profileMenu)}><UserRound size={18}/>{authDisplayName} <ChevronDown size={15}/></button>
+   <div className="nav-actions">
+
+  {isLoggedIn ? (
+<div style={{ position: "relative" }}>
+<button
+
+        className="login-btn"
+
+        onClick={() => setProfileMenu(!profileMenu)}
+>
+<UserRound size={18} />
+<span>{authDisplayName}</span>
+<ChevronDown size={15} />
+</button>
 
       {profileMenu && (
 <div className="profile-dropdown">
 <button onClick={() => notify("My Profile coming soon!")}>
-<UserRound size={17}/> My Profile
+<UserRound size={17} /> My Profile
 </button>
 <button onClick={() => notify("My Rides coming soon!")}>
-<CarFront size={17}/> My Rides
+<CarFront size={17} /> My Rides
 </button>
 <button onClick={() => notify("Earnings coming soon!")}>
-<Wallet size={17}/> Earnings
+<Wallet size={17} /> Earnings
 </button>
 <button onClick={() => notify("My Requests coming soon!")}>
-<Users size={17}/> My Requests
+<Users size={17} /> My Requests
 </button>
 <button
 
             onClick={async () => {
 
-              await supabase.auth.signOut();
+              const { error } = await supabase.auth.signOut();
+
+              if (error) {
+
+                notify(error.message);
+
+                return;
+
+              }
 
               setProfileMenu(false);
 
@@ -518,15 +537,28 @@ setTimeout(() => {
 
             }}
 >
-<X size={17}/> Logout
+<X size={17} /> Logout
 </button>
 </div>
 
       )}
 </div>
 
+  ) : isInstalled ? (
+<button className="login-btn" onClick={() => setAuth(true)}>
+
+      Login / Signup
+</button>
+
+  ) : (
+<button className="nav-cta" onClick={handleInstallApp}>
+
+      Install App <ArrowRight size={17} />
+</button>
+
   )}
 </div>
+ 
  
     <button className="mobile-menu" onClick={()=>setMenu(!menu)} aria-label="Toggle menu">{menu?<X/>:<Menu/>}</button>
    </div>
