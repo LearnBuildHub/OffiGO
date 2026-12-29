@@ -77,7 +77,16 @@ useEffect(() => {
   supabase.auth.getSession().then(({ data: { session } }) => {
 
     setIsLoggedIn(!!session);
+    setAuthDisplayName(
 
+  session?.user?.user_metadata?.full_name ||
+
+  session?.user?.phone ||
+
+  "My Account"
+
+);
+ 
   });
 
   const {
@@ -87,7 +96,16 @@ useEffect(() => {
   } = supabase.auth.onAuthStateChange((_event, session) => {
 
     setIsLoggedIn(!!session);
+    setAuthDisplayName(
 
+  session?.user?.user_metadata?.full_name ||
+
+  session?.user?.phone ||
+
+  "My Account"
+
+);
+ 
   });
 
   return () => subscription.unsubscribe();
@@ -136,6 +154,8 @@ const handleInstallApp = async () => {
  const [seats,setSeats] = useState(2);
  const [price,setPrice] = useState("45");
  const [auth,setAuth] = useState(false);
+ const [profileMenu, setProfileMenu] = useState(false);
+ const [authDisplayName, setAuthDisplayName] = useState("My Account");
  const [isLoggedIn, setIsLoggedIn] = useState(false);
  const [authPhone, setAuthPhone] = useState("");
  const [otp, setOtp] = useState("");
@@ -468,7 +488,46 @@ setTimeout(() => {
     <nav className={menu?"nav-links open":"nav-links"}>
      <button onClick={()=>scrollTo("how")}>How it works</button><button onClick={()=>scrollTo("rides")}>Explore rides</button><button onClick={()=>scrollTo("why")}>Why OffiGO</button><button onClick={() => {window.location.href = "tel:+919140034860"; }}>Connect with Offigo</button>
     </nav>
-    <div className="nav-actions"><button className="login-btn" onClick={()=>setAuth(true)}>Log in</button>{!isInstalled && (<button className="nav-cta" onClick={handleInstallApp}>Install App <ArrowRight size={17}/></button>)}</div>
+    <div className="nav-actions">{!isLoggedIn ? (<><button className="login-btn" onClick={() => setAuth(true)}>Login / Signup</button>{!isInstalled && (<button className="nav-cta" onClick={handleInstallApp}>Install App <ArrowRight size={17}/>
+</button> )}</>) : (
+<div className="profile-wrapper" style={{position: "relative"}}><button className="login-btn" onClick={() => setProfileMenu(!profileMenu)}><UserRound size={18}/>{authDisplayName} <ChevronDown size={15}/></button>
+
+      {profileMenu && (
+<div className="profile-dropdown">
+<button onClick={() => notify("My Profile coming soon!")}>
+<UserRound size={17}/> My Profile
+</button>
+<button onClick={() => notify("My Rides coming soon!")}>
+<CarFront size={17}/> My Rides
+</button>
+<button onClick={() => notify("Earnings coming soon!")}>
+<Wallet size={17}/> Earnings
+</button>
+<button onClick={() => notify("My Requests coming soon!")}>
+<Users size={17}/> My Requests
+</button>
+<button
+
+            onClick={async () => {
+
+              await supabase.auth.signOut();
+
+              setProfileMenu(false);
+
+              notify("Logged out successfully!");
+
+            }}
+>
+<X size={17}/> Logout
+</button>
+</div>
+
+      )}
+</div>
+
+  )}
+</div>
+ 
     <button className="mobile-menu" onClick={()=>setMenu(!menu)} aria-label="Toggle menu">{menu?<X/>:<Menu/>}</button>
    </div>
   </header>
