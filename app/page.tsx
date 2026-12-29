@@ -177,7 +177,7 @@ const handleInstallApp = async () => {
 );
  const [seats,setSeats] = useState(2);
  const [price,setPrice] = useState("45");
- const [auth,setAuth] = useState(false);
+ const [auth,setAuth] = useState(true);
  const [profileMenu, setProfileMenu] = useState(false);
  const [authDisplayName, setAuthDisplayName] = useState("My Account");
  const [isLoggedIn, setIsLoggedIn] = useState(false);
