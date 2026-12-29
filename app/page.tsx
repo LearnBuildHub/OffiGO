@@ -474,26 +474,35 @@ setTimeout(() => {
   scrollTo("rides");
 
 };
- 
- return <main>
-  {isAppLoading && (
+ if (isAppLoading) {
+
+  return (
+<main>
 <div className="splash-screen">
 <div className="splash-content">
 <img
-   src="/offigo-splash.png"
-   alt="OffiGO"
-   className="splash-image"
- />
+
+            src="/offigo-splash.png"
+
+            alt="OffiGO"
+
+            className="splash-image"
+
+          />
 <div className="splash-dots">
 <span></span>
 <span></span>
 <span></span>
 </div>
 </div>
- 
 </div>
+</main>
 
-)}
+  );
+
+}
+ 
+ return <main>
  
   <header className="topbar">
    <div className="nav-wrap">
