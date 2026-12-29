@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-
+console.log("AUTH MODAL COMPONENT LOADED");
+ 
 import {
 
   X,
@@ -123,7 +124,8 @@ export default function AuthModal({
     onSignup({ fullName, company, email, phone });
 
   };
-
+console.log("AUTH MODAL RENDERING");
+ 
   return (
 <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
 <div className="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
