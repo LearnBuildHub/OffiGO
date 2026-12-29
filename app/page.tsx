@@ -35,13 +35,33 @@ const [isAppLoading, setIsAppLoading] = useState(true);
  
 useEffect(() => {
 
-  const isStandalone =
+  const checkInstalled = () => {
 
-    window.matchMedia("(display-mode: standalone)").matches ||
+    const isIOSStandalone =
 
-    (navigator as any).standalone === true;
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
-  if (isStandalone) setIsInstalled(true);
+    const isDisplayStandalone =
+
+      window.matchMedia("(display-mode: standalone)").matches;
+
+    const isFullscreen =
+
+      window.matchMedia("(display-mode: fullscreen)").matches;
+
+    setIsInstalled(
+
+      isIOSStandalone || isDisplayStandalone || isFullscreen
+
+    );
+
+  };
+
+  checkInstalled();
+
+  const standaloneQuery = window.matchMedia("(display-mode: standalone)");
+
+  standaloneQuery.addEventListener("change", checkInstalled);
 
   const handleBeforeInstall = (e: Event) => {
 
@@ -65,6 +85,8 @@ useEffect(() => {
 
   return () => {
 
+    standaloneQuery.removeEventListener("change", checkInstalled);
+
     window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
 
     window.removeEventListener("appinstalled", handleInstalled);
@@ -72,6 +94,7 @@ useEffect(() => {
   };
 
 }, []);
+ 
 useEffect(() => {
 
   supabase.auth.getSession().then(({ data: { session } }) => {
