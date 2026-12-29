@@ -184,19 +184,25 @@ const handleInstallApp = async () => {
  const [authPhone, setAuthPhone] = useState("");
  const [otp, setOtp] = useState("");
  const [otpSent, setOtpSent] = useState(false);
- const sendOTP = async () => {
+ const sendOTP = async (phone: string) => {
 
-  if (!/^[6-9]\d{9}$/.test(authPhone)) {
+  if (!/^[6-9]\d{9}$/.test(phone)) {
 
     notify("Please enter a valid 10-digit mobile number.");
 
-    return;
+    return false;
 
   }
 
   const { error } = await supabase.auth.signInWithOtp({
 
-    phone: `+91${authPhone}`
+    phone: `+91${phone}`,
+
+    options: {
+
+      shouldCreateUser: false,
+
+    },
 
   });
 
@@ -204,32 +210,35 @@ const handleInstallApp = async () => {
 
     notify(error.message);
 
-    return;
+    return false;
 
   }
 
-  setOtpSent(true);
+  setAuthPhone(phone);
 
   notify("OTP sent successfully!");
 
-};
- const verifyOTP = async () => {
+  return true;
 
-  if (!/^\d{6}$/.test(otp)) {
+};
+
+const verifyOTP = async (phone: string, token: string) => {
+
+  if (!/^\d{6}$/.test(token)) {
 
     notify("Please enter a valid 6-digit OTP.");
 
-    return;
+    return false;
 
   }
 
   const { error } = await supabase.auth.verifyOtp({
 
-    phone: `+91${authPhone}`,
+    phone: `+91${phone}`,
 
-    token: otp,
+    token,
 
-    type: "sms"
+    type: "sms",
 
   });
 
@@ -237,7 +246,7 @@ const handleInstallApp = async () => {
 
     notify(error.message);
 
-    return;
+    return false;
 
   }
 
@@ -251,7 +260,10 @@ const handleInstallApp = async () => {
 
   notify("Login successful!");
 
+  return true;
+
 };
+ 
  
  const filtered = useMemo(()=>rides.filter(r => (!search || (r.from.toLowerCase().includes(from.toLowerCase()) && r.to.toLowerCase().includes(to.toLowerCase()))) && r.type===mode),[rides,search,from,to,mode]);
  const notify = (msg:string) => { setToast(msg); window.setTimeout(()=>setToast(""),2800); };
