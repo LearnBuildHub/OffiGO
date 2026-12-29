@@ -1086,3 +1086,75 @@ body{
 
 }
  
+/* Authentication Branding Refinement */
+
+.auth-brand {
+
+  display: flex;
+
+  align-items: center;
+
+  margin-bottom: 24px;
+
+}
+
+.auth-brand-image {
+
+  display: block;
+
+  width: 245px;
+
+  max-width: 78%;
+
+  height: 65px;
+
+  object-fit: contain;
+
+  object-position: left center;
+
+}
+
+.auth-tabs button {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: 9px;
+
+}
+
+.auth-tabs button svg {
+
+  transition: transform .2s ease;
+
+}
+
+.auth-tabs button.active svg {
+
+  transform: translateX(2px);
+
+}
+
+.auth-tabs button:not(.active):hover {
+
+  color: #087bfa;
+
+  background: #ffffffa8;
+
+}
+
+@media(max-width:500px) {
+
+  .auth-brand-image {
+
+    width: 225px;
+
+    height: 58px;
+
+  }
+
+}
+ 
