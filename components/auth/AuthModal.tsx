@@ -22,6 +22,10 @@ import {
 
   Sparkles,
 
+  LogIn,
+
+  UserPlus,
+
 } from "lucide-react";
 
 type AuthModalProps = {
@@ -200,16 +204,11 @@ export default function AuthModal({
 </button>
 <div className="auth-modal-header">
 <div className="auth-brand">
-<div className="auth-brand-icon">
-<ShieldCheck size={23} />
-</div>
-<div>
-<span className="auth-brand-name">OffiGO</span>
-<span className="auth-brand-tagline">
-
-                SAME OFFICE. SAME ROUTE.
-</span>
-</div>
+<img
+   src="/offigo-logo.png"
+   alt="OffiGO - Same Office. Same Route."
+   className="auth-brand-image"
+ />
 </div>
 <div className="auth-header-copy">
 <span className="auth-eyebrow">
@@ -247,27 +246,30 @@ export default function AuthModal({
 <div className="auth-tabs">
 <button
 
-              type="button"
+    type="button"
 
-              onClick={() => switchMode("signin")}
+    onClick={() => switchMode("signin")}
 
-              className={mode === "signin" ? "active" : ""}
+    className={mode === "signin" ? "active" : ""}
 >
 
-              Sign In
+    Sign In
+<LogIn size={16} />
 </button>
 <button
 
-              type="button"
+    type="button"
 
-              onClick={() => switchMode("signup")}
+    onClick={() => switchMode("signup")}
 
-              className={mode === "signup" ? "active" : ""}
+    className={mode === "signup" ? "active" : ""}
 >
 
-              Sign Up
+    Sign Up
+<UserPlus size={16} />
 </button>
 </div>
+ 
 
           {mode === "signup" ? (
 <div className="auth-form">
