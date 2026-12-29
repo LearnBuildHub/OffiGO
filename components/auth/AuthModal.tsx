@@ -2,35 +2,55 @@
 
 import { useState } from "react";
 
-import { X, Mail, Phone, UserRound, Building2, ShieldCheck } from "lucide-react";
+import {
 
-type AuthPayload =
+  X,
 
-  | { mode: "signin"; phone: string }
+  Mail,
 
-  | {
+  Phone,
 
-      mode: "signup";
+  UserRound,
 
-      fullName: string;
+  Building2,
 
-      company: string;
+  ShieldCheck,
 
-      email: string;
-
-      phone: string;
-
-    };
+} from "lucide-react";
 
 type AuthModalProps = {
 
   onClose: () => void;
 
-  onSubmit: (payload: AuthPayload) => void;
+  onSendOTP: (phone: string) => Promise<boolean>;
+
+  onVerifyOTP: (phone: string, otp: string) => Promise<boolean>;
+
+  onSignup: (data: {
+
+    fullName: string;
+
+    company: string;
+
+    email: string;
+
+    phone: string;
+
+  }) => void;
 
 };
 
-export default function AuthModal({ onClose, onSubmit }: AuthModalProps) {
+export default function AuthModal({
+
+  onClose,
+
+  onSendOTP,
+
+  onVerifyOTP,
+
+  onSignup,
+
+}: AuthModalProps) {
 
   const [mode, setMode] = useState<"signin" | "signup">("signin");
 
@@ -42,47 +62,65 @@ export default function AuthModal({ onClose, onSubmit }: AuthModalProps) {
 
   const [phone, setPhone] = useState("");
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const [otp, setOtp] = useState("");
 
-    e.preventDefault();
+  const [otpSent, setOtpSent] = useState(false);
 
-    if (!/^[6-9]\d{9}$/.test(phone)) {
+  const [loading, setLoading] = useState(false);
 
-      alert("Please enter a valid 10-digit mobile number.");
+  const handleSendOTP = async () => {
 
-      return;
+    setLoading(true);
+
+    try {
+
+      const success = await onSendOTP(phone);
+
+      if (success) setOtpSent(true);
+
+    } finally {
+
+      setLoading(false);
 
     }
 
-    if (mode === "signin") {
+  };
 
-      onSubmit({ mode: "signin", phone });
+  const handleVerifyOTP = async () => {
 
-      return;
+    setLoading(true);
+
+    try {
+
+      await onVerifyOTP(phone, otp);
+
+    } finally {
+
+      setLoading(false);
 
     }
+
+  };
+
+  const handleSignup = () => {
 
     if (!fullName.trim() || !company.trim() || !email.trim()) {
 
-      alert("Please fill in all the details.");
+      alert("Please fill in all details.");
 
       return;
 
     }
 
-    onSubmit({
+    if (!/^[6-9]\d{9}$/.test(phone)) {
 
-      mode: "signup",
+      alert("Please enter a valid mobile number.");
 
-      fullName,
+      return;
 
-      company,
+    }
 
-      email,
-
-      phone,
-
-    });
+    onSignup({ fullName, company, email, phone });
 
   };
 
@@ -108,13 +146,25 @@ export default function AuthModal({ onClose, onSubmit }: AuthModalProps) {
 </div>
 <h2 className="text-2xl font-bold">
 
-            {mode === "signin" ? "Welcome Back!" : "Join OffiGO"}
+            {mode === "signin"
+
+              ? otpSent
+
+                ? "Verify your mobile number"
+
+                : "Welcome Back!"
+
+              : "Join OffiGO"}
 </h2>
 <p className="mt-2 text-sm text-blue-100">
 
             {mode === "signin"
 
-              ? "Sign in with your registered mobile number."
+              ? otpSent
+
+                ? `Enter the OTP sent to +91 ${phone}`
+
+                : "Sign in with your registered mobile number."
 
               : "Connect with verified professionals from your workplace."}
 </p>
@@ -125,9 +175,17 @@ export default function AuthModal({ onClose, onSubmit }: AuthModalProps) {
 
               type="button"
 
-              onClick={() => setMode("signin")}
+              onClick={() => {
 
-              className={`rounded-lg py-2.5 text-sm font-semibold transition ${
+                setMode("signin");
+
+                setOtpSent(false);
+
+                setOtp("");
+
+              }}
+
+              className={`rounded-lg py-2.5 text-sm font-semibold ${
 
                 mode === "signin"
 
@@ -144,9 +202,17 @@ export default function AuthModal({ onClose, onSubmit }: AuthModalProps) {
 
               type="button"
 
-              onClick={() => setMode("signup")}
+              onClick={() => {
 
-              className={`rounded-lg py-2.5 text-sm font-semibold transition ${
+                setMode("signup");
+
+                setOtpSent(false);
+
+                setOtp("");
+
+              }}
+
+              className={`rounded-lg py-2.5 text-sm font-semibold ${
 
                 mode === "signup"
 
@@ -160,129 +226,227 @@ export default function AuthModal({ onClose, onSubmit }: AuthModalProps) {
               Sign Up
 </button>
 </div>
-<form onSubmit={handleSubmit} className="space-y-4">
 
-            {mode === "signup" && (
-<>
+          {mode === "signup" ? (
+<div className="space-y-4">
 <div>
 <label className="mb-1.5 block text-sm font-medium text-gray-700">
 
-                    Full Name
+                  Full Name
 </label>
 <div className="relative">
 <UserRound className="absolute left-3 top-3 text-gray-400" size={19} />
 <input
 
-                      required
+                    value={fullName}
 
-                      value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
 
-                      onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Enter your full name"
 
-                      placeholder="Enter your full name"
+                    className="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-3 text-sm outline-none focus:border-blue-500"
 
-                      className="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-3 text-sm outline-none focus:border-blue-500"
-
-                    />
+                  />
 </div>
 </div>
 <div>
 <label className="mb-1.5 block text-sm font-medium text-gray-700">
 
-                    Company Name
+                  Company Name
 </label>
 <div className="relative">
 <Building2 className="absolute left-3 top-3 text-gray-400" size={19} />
 <input
 
-                      required
+                    value={company}
 
-                      value={company}
+                    onChange={(e) => setCompany(e.target.value)}
 
-                      onChange={(e) => setCompany(e.target.value)}
+                    placeholder="e.g. Capgemini, Infosys"
 
-                      placeholder="e.g. Capgemini, Infosys"
+                    className="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-3 text-sm outline-none focus:border-blue-500"
 
-                      className="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-3 text-sm outline-none focus:border-blue-500"
-
-                    />
+                  />
 </div>
 </div>
 <div>
 <label className="mb-1.5 block text-sm font-medium text-gray-700">
 
-                    Official Work Email
+                  Official Work Email
 </label>
 <div className="relative">
 <Mail className="absolute left-3 top-3 text-gray-400" size={19} />
 <input
 
-                      required
+                    type="email"
 
-                      type="email"
+                    value={email}
 
-                      value={email}
+                    onChange={(e) => setEmail(e.target.value)}
 
-                      onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@company.com"
 
-                      placeholder="name@company.com"
+                    className="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-3 text-sm outline-none focus:border-blue-500"
 
-                      className="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-3 text-sm outline-none focus:border-blue-500"
-
-                    />
+                  />
 </div>
-<p className="mt-1.5 text-xs text-gray-500">
-
-                    Your work email will be verified before registration.
-</p>
 </div>
-</>
-
-            )}
 <div>
 <label className="mb-1.5 block text-sm font-medium text-gray-700">
 
-                Mobile Number
+                  Mobile Number
 </label>
 <div className="relative">
 <Phone className="absolute left-3 top-3 text-gray-400" size={19} />
 <span className="absolute left-10 top-3 text-sm text-gray-500">
 
-                  +91
+                    +91
 </span>
 <input
 
-                  required
+                    type="tel"
 
-                  type="tel"
+                    maxLength={10}
 
-                  maxLength={10}
+                    value={phone}
 
-                  value={phone}
+                    onChange={(e) =>
 
-                  onChange={(e) =>
+                      setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
 
-                    setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
+                    }
 
-                  }
+                    placeholder="10-digit mobile number"
 
-                  placeholder="10-digit mobile number"
+                    className="w-full rounded-xl border border-gray-200 py-3 pl-[4.5rem] pr-3 text-sm outline-none focus:border-blue-500"
 
-                  className="w-full rounded-xl border border-gray-200 py-3 pl-[4.5rem] pr-3 text-sm outline-none focus:border-blue-500"
-
-                />
+                  />
 </div>
 </div>
 <button
 
-              type="submit"
+                type="button"
 
-              className="w-full rounded-xl bg-blue-600 py-3.5 font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700"
+                onClick={handleSignup}
+
+                className="w-full rounded-xl bg-blue-600 py-3.5 font-semibold text-white hover:bg-blue-700"
 >
 
-              {mode === "signin" ? "Continue with OTP" : "Verify & Create Account"}
+                Continue to Verification
 </button>
-</form>
+</div>
+
+          ) : (
+<div className="space-y-4">
+
+              {!otpSent ? (
+<>
+<label className="block text-sm font-medium text-gray-700">
+
+                    Mobile Number
+</label>
+<div className="relative">
+<Phone className="absolute left-3 top-3 text-gray-400" size={19} />
+<span className="absolute left-10 top-3 text-sm text-gray-500">
+
+                      +91
+</span>
+<input
+
+                      type="tel"
+
+                      maxLength={10}
+
+                      value={phone}
+
+                      onChange={(e) =>
+
+                        setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
+
+                      }
+
+                      placeholder="10-digit mobile number"
+
+                      className="w-full rounded-xl border border-gray-200 py-3 pl-[4.5rem] pr-3 text-sm outline-none focus:border-blue-500"
+
+                    />
+</div>
+<button
+
+                    type="button"
+
+                    disabled={loading}
+
+                    onClick={handleSendOTP}
+
+                    className="w-full rounded-xl bg-blue-600 py-3.5 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+>
+
+                    {loading ? "Sending..." : "Continue with OTP"}
+</button>
+</>
+
+              ) : (
+<>
+<label className="block text-sm font-medium text-gray-700">
+
+                    Enter 6-digit OTP
+</label>
+<input
+
+                    type="tel"
+
+                    maxLength={6}
+
+                    value={otp}
+
+                    onChange={(e) =>
+
+                      setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+
+                    }
+
+                    placeholder="Enter OTP"
+
+                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
+
+                  />
+<button
+
+                    type="button"
+
+                    disabled={loading}
+
+                    onClick={handleVerifyOTP}
+
+                    className="w-full rounded-xl bg-blue-600 py-3.5 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+>
+
+                    {loading ? "Verifying..." : "Verify & Login"}
+</button>
+<button
+
+                    type="button"
+
+                    onClick={() => {
+
+                      setOtpSent(false);
+
+                      setOtp("");
+
+                    }}
+
+                    className="w-full rounded-xl border border-gray-200 py-3 text-sm font-medium text-gray-600"
+>
+
+                    Change Mobile Number
+</button>
+</>
+
+              )}
+</div>
+
+          )}
 <p className="mt-5 text-center text-xs leading-relaxed text-gray-500">
 
             By continuing, you agree to OffiGO's Terms of Service and Privacy Policy.
