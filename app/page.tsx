@@ -1,6 +1,7 @@
  "use client";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import AuthModal from "@/components/auth/AuthModal";
 import {
   ArrowRight, ArrowUpRight, Bike, BriefcaseBusiness, CalendarDays, CarFront, Check,
   ChevronDown, Clock3, Compass, MapPin, Menu, ShieldCheck, Sparkles, Users, Wallet,
