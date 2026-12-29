@@ -28,7 +28,7 @@ import {
 
   CarFront,
 
-  Bike.
+  Bike,
 
 } from "lucide-react";
 
