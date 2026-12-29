@@ -127,7 +127,7 @@ export default function AuthModal({
 console.log("AUTH MODAL RENDERING");
  
   return (
-<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
+<div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 p-4">
 <div className="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
 <button
 
