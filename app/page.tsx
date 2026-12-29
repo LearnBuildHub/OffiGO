@@ -177,7 +177,7 @@ const handleInstallApp = async () => {
 );
  const [seats,setSeats] = useState(2);
  const [price,setPrice] = useState("45");
- const [auth,setAuth] = useState(true);
+ const [auth,setAuth] = useState(false);
  const [profileMenu, setProfileMenu] = useState(false);
  const [authDisplayName, setAuthDisplayName] = useState("My Account");
  const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -725,12 +725,15 @@ setTimeout(() => {
 
   {selected&&<div className="modal-backdrop" onClick={()=>setSelected(null)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setSelected(null)}><X size={18}/></button><div className="modal-kicker">RIDE DETAILS</div><div className="ride-card-top modal-person"><div className={`person-avatar ${selected.color}`}>{selected.initials}</div><div className="person-info"><b>{selected.name}</b><span>{selected.role} · {selected.company}</span></div><span className="rating"><Star size={13} fill="currentColor"/> {selected.rating}</span></div><div className="modal-route"><b>{selected.from}</b><MoveRight/><b>{selected.to}</b></div><div className="modal-facts"><span><Clock3/> {selected.time}</span><span>{selected.type==="Car"?<CarFront/>:<Bike/>} {selected.type}</span><span><Users/> {selected.seats} seats available</span><span><Wallet/> {money(selected.price)} / seat</span></div><div className="modal-note"><ShieldCheck size={18}/> In the live product, you’ll sign in and verify your workplace before requesting a ride.</div><button className="search-btn full" onClick={() => { if (!isLoggedIn) { setSelected(null); setAuth(true); } else {  setSelected(null); notify("You are already logged in!"); }}}>Request to join <ArrowRight size={17}/></button></div></div>}
 {auth && (
-<div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/80">
-<div className="rounded-xl bg-white p-10 text-black">
-<h2 className="text-2xl font-bold">AUTH TEST VISIBLE</h2>
-<button onClick={() => setAuth(false)}>Close</button>
-</div>
-</div>
+<AuthModal
+   onClose={() => setAuth(false)}
+   onSendOTP={sendOTP}
+   onVerifyOTP={verifyOTP}
+   onSignup={(data) => {
+     console.log("Signup details:", data);
+     notify("Registration verification will be activated next.");
+   }}
+ />
 )}
  
  
