@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-console.log("AUTH MODAL COMPONENT LOADED");
- 
+
 import {
 
   X,
@@ -16,6 +15,12 @@ import {
   Building2,
 
   ShieldCheck,
+
+  ArrowRight,
+
+  LockKeyhole,
+
+  Sparkles,
 
 } from "lucide-react";
 
@@ -71,6 +76,14 @@ export default function AuthModal({
 
   const handleSendOTP = async () => {
 
+    if (!/^[6-9]\d{9}$/.test(phone)) {
+
+      alert("Please enter a valid 10-digit mobile number.");
+
+      return;
+
+    }
+
     setLoading(true);
 
     try {
@@ -88,6 +101,14 @@ export default function AuthModal({
   };
 
   const handleVerifyOTP = async () => {
+
+    if (!/^\d{6}$/.test(otp)) {
+
+      alert("Please enter a valid 6-digit OTP.");
+
+      return;
+
+    }
 
     setLoading(true);
 
@@ -113,6 +134,14 @@ export default function AuthModal({
 
     }
 
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+
+      alert("Please enter a valid email address.");
+
+      return;
+
+    }
+
     if (!/^[6-9]\d{9}$/.test(phone)) {
 
       alert("Please enter a valid mobile number.");
@@ -121,81 +150,108 @@ export default function AuthModal({
 
     }
 
-    onSignup({ fullName, company, email, phone });
+    onSignup({
+
+      fullName: fullName.trim(),
+
+      company: company.trim(),
+
+      email: email.trim(),
+
+      phone,
+
+    });
 
   };
-console.log("AUTH MODAL RENDERING");
- 
+
+  const switchMode = (nextMode: "signin" | "signup") => {
+
+    setMode(nextMode);
+
+    setOtpSent(false);
+
+    setOtp("");
+
+  };
+
   return (
-<div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 p-4">
-<div className="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+<div className="modal-backdrop auth-modal-backdrop">
+<div
+
+        className="modal auth-modal-card"
+
+        role="dialog"
+
+        aria-modal="true"
+
+        aria-labelledby="auth-modal-title"
+>
 <button
 
           type="button"
 
           onClick={onClose}
 
-          className="absolute right-4 top-4 z-10 rounded-full p-2 text-gray-500 hover:bg-gray-100"
+          className="modal-close auth-modal-close"
+
+          aria-label="Close"
 >
-<X size={20} />
+<X size={18} />
 </button>
-<div className="bg-[#071b38] px-6 pb-6 pt-8 text-white">
-<div className="mb-3 flex items-center gap-2">
-<div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500">
+<div className="auth-modal-header">
+<div className="auth-brand">
+<div className="auth-brand-icon">
 <ShieldCheck size={23} />
 </div>
-<span className="text-xl font-bold">OffiGO</span>
+<div>
+<span className="auth-brand-name">OffiGO</span>
+<span className="auth-brand-tagline">
+
+                SAME OFFICE. SAME ROUTE.
+</span>
 </div>
-<h2 className="text-2xl font-bold">
+</div>
+<div className="auth-header-copy">
+<span className="auth-eyebrow">
+<Sparkles size={12} />
 
-            {mode === "signin"
+              YOUR WORKPLACE COMMUNITY
+</span>
+<h2 id="auth-modal-title">
 
-              ? otpSent
+              {mode === "signin"
 
-                ? "Verify your mobile number"
+                ? otpSent
 
-                : "Welcome Back!"
+                  ? "Verify your number"
 
-              : "Join OffiGO"}
+                  : "Welcome back!"
+
+                : "Join your community"}
 </h2>
-<p className="mt-2 text-sm text-blue-100">
+<p>
 
-            {mode === "signin"
+              {mode === "signin"
 
-              ? otpSent
+                ? otpSent
 
-                ? `Enter the OTP sent to +91 ${phone}`
+                  ? `Enter the OTP sent to +91 ${phone}`
 
-                : "Sign in with your registered mobile number."
+                  : "Sign in and connect with colleagues on your daily commute."
 
-              : "Connect with verified professionals from your workplace."}
+                : "A smarter commute starts with people from your workplace."}
 </p>
 </div>
-<div className="p-6">
-<div className="mb-6 grid grid-cols-2 rounded-xl bg-gray-100 p-1">
+</div>
+<div className="auth-modal-body">
+<div className="auth-tabs">
 <button
 
               type="button"
 
-              onClick={() => {
+              onClick={() => switchMode("signin")}
 
-                setMode("signin");
-
-                setOtpSent(false);
-
-                setOtp("");
-
-              }}
-
-              className={`rounded-lg py-2.5 text-sm font-semibold ${
-
-                mode === "signin"
-
-                  ? "bg-white text-blue-700 shadow"
-
-                  : "text-gray-500"
-
-              }`}
+              className={mode === "signin" ? "active" : ""}
 >
 
               Sign In
@@ -204,25 +260,9 @@ console.log("AUTH MODAL RENDERING");
 
               type="button"
 
-              onClick={() => {
+              onClick={() => switchMode("signup")}
 
-                setMode("signup");
-
-                setOtpSent(false);
-
-                setOtp("");
-
-              }}
-
-              className={`rounded-lg py-2.5 text-sm font-semibold ${
-
-                mode === "signup"
-
-                  ? "bg-white text-blue-700 shadow"
-
-                  : "text-gray-500"
-
-              }`}
+              className={mode === "signup" ? "active" : ""}
 >
 
               Sign Up
@@ -230,14 +270,11 @@ console.log("AUTH MODAL RENDERING");
 </div>
 
           {mode === "signup" ? (
-<div className="space-y-4">
-<div>
-<label className="mb-1.5 block text-sm font-medium text-gray-700">
-
-                  Full Name
-</label>
-<div className="relative">
-<UserRound className="absolute left-3 top-3 text-gray-400" size={19} />
+<div className="auth-form">
+<div className="auth-field">
+<label>FULL NAME</label>
+<div className="auth-input-wrap">
+<UserRound size={17} />
 <input
 
                     value={fullName}
@@ -246,18 +283,15 @@ console.log("AUTH MODAL RENDERING");
 
                     placeholder="Enter your full name"
 
-                    className="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-3 text-sm outline-none focus:border-blue-500"
+                    autoComplete="name"
 
                   />
 </div>
 </div>
-<div>
-<label className="mb-1.5 block text-sm font-medium text-gray-700">
-
-                  Company Name
-</label>
-<div className="relative">
-<Building2 className="absolute left-3 top-3 text-gray-400" size={19} />
+<div className="auth-field">
+<label>COMPANY NAME</label>
+<div className="auth-input-wrap">
+<Building2 size={17} />
 <input
 
                     value={company}
@@ -266,18 +300,15 @@ console.log("AUTH MODAL RENDERING");
 
                     placeholder="e.g. Capgemini, Infosys"
 
-                    className="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-3 text-sm outline-none focus:border-blue-500"
+                    autoComplete="organization"
 
                   />
 </div>
 </div>
-<div>
-<label className="mb-1.5 block text-sm font-medium text-gray-700">
-
-                  Official Work Email
-</label>
-<div className="relative">
-<Mail className="absolute left-3 top-3 text-gray-400" size={19} />
+<div className="auth-field">
+<label>OFFICIAL WORK EMAIL</label>
+<div className="auth-input-wrap">
+<Mail size={17} />
 <input
 
                     type="email"
@@ -288,22 +319,17 @@ console.log("AUTH MODAL RENDERING");
 
                     placeholder="name@company.com"
 
-                    className="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-3 text-sm outline-none focus:border-blue-500"
+                    autoComplete="email"
 
                   />
 </div>
+<small>Use your company email address.</small>
 </div>
-<div>
-<label className="mb-1.5 block text-sm font-medium text-gray-700">
-
-                  Mobile Number
-</label>
-<div className="relative">
-<Phone className="absolute left-3 top-3 text-gray-400" size={19} />
-<span className="absolute left-10 top-3 text-sm text-gray-500">
-
-                    +91
-</span>
+<div className="auth-field">
+<label>MOBILE NUMBER</label>
+<div className="auth-input-wrap">
+<Phone size={17} />
+<span className="auth-country-code">+91</span>
 <input
 
                     type="tel"
@@ -320,7 +346,7 @@ console.log("AUTH MODAL RENDERING");
 
                     placeholder="10-digit mobile number"
 
-                    className="w-full rounded-xl border border-gray-200 py-3 pl-[4.5rem] pr-3 text-sm outline-none focus:border-blue-500"
+                    autoComplete="tel-national"
 
                   />
 </div>
@@ -331,47 +357,48 @@ console.log("AUTH MODAL RENDERING");
 
                 onClick={handleSignup}
 
-                className="w-full rounded-xl bg-blue-600 py-3.5 font-semibold text-white hover:bg-blue-700"
+                className="primary-btn auth-submit"
 >
 
                 Continue to Verification
+<ArrowRight size={17} />
 </button>
 </div>
 
           ) : (
-<div className="space-y-4">
+<div className="auth-form">
 
               {!otpSent ? (
 <>
-<label className="block text-sm font-medium text-gray-700">
-
-                    Mobile Number
-</label>
-<div className="relative">
-<Phone className="absolute left-3 top-3 text-gray-400" size={19} />
-<span className="absolute left-10 top-3 text-sm text-gray-500">
-
-                      +91
-</span>
+<div className="auth-field">
+<label>REGISTERED MOBILE NUMBER</label>
+<div className="auth-input-wrap">
+<Phone size={17} />
+<span className="auth-country-code">+91</span>
 <input
 
-                      type="tel"
+                        type="tel"
 
-                      maxLength={10}
+                        maxLength={10}
 
-                      value={phone}
+                        value={phone}
 
-                      onChange={(e) =>
+                        onChange={(e) =>
 
-                        setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
+                          setPhone(
 
-                      }
+                            e.target.value.replace(/\D/g, "").slice(0, 10)
 
-                      placeholder="10-digit mobile number"
+                          )
 
-                      className="w-full rounded-xl border border-gray-200 py-3 pl-[4.5rem] pr-3 text-sm outline-none focus:border-blue-500"
+                        }
 
-                    />
+                        placeholder="10-digit mobile number"
+
+                        autoComplete="tel-national"
+
+                      />
+</div>
 </div>
 <button
 
@@ -381,38 +408,50 @@ console.log("AUTH MODAL RENDERING");
 
                     onClick={handleSendOTP}
 
-                    className="w-full rounded-xl bg-blue-600 py-3.5 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                    className="primary-btn auth-submit"
 >
 
-                    {loading ? "Sending..." : "Continue with OTP"}
+                    {loading ? "Sending OTP..." : "Continue with OTP"}
+
+                    {!loading && <ArrowRight size={17} />}
 </button>
 </>
 
               ) : (
 <>
-<label className="block text-sm font-medium text-gray-700">
-
-                    Enter 6-digit OTP
-</label>
+<div className="auth-otp-info">
+<div className="auth-otp-icon">
+<LockKeyhole size={21} />
+</div>
+<div>
+<strong>OTP verification</strong>
+<span>We've sent a code to +91 {phone}</span>
+</div>
+</div>
+<div className="auth-field">
+<label>ENTER 6-DIGIT OTP</label>
 <input
 
-                    type="tel"
+                      className="auth-otp-input"
 
-                    maxLength={6}
+                      type="tel"
 
-                    value={otp}
+                      maxLength={6}
 
-                    onChange={(e) =>
+                      value={otp}
 
-                      setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                      onChange={(e) =>
 
-                    }
+                        setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
 
-                    placeholder="Enter OTP"
+                      }
 
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
+                      placeholder="Enter OTP"
 
-                  />
+                      autoComplete="one-time-code"
+
+                    />
+</div>
 <button
 
                     type="button"
@@ -421,10 +460,12 @@ console.log("AUTH MODAL RENDERING");
 
                     onClick={handleVerifyOTP}
 
-                    className="w-full rounded-xl bg-blue-600 py-3.5 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                    className="primary-btn auth-submit"
 >
 
                     {loading ? "Verifying..." : "Verify & Login"}
+
+                    {!loading && <ArrowRight size={17} />}
 </button>
 <button
 
@@ -438,10 +479,10 @@ console.log("AUTH MODAL RENDERING");
 
                     }}
 
-                    className="w-full rounded-xl border border-gray-200 py-3 text-sm font-medium text-gray-600"
+                    className="auth-change-number"
 >
 
-                    Change Mobile Number
+                    Change mobile number
 </button>
 </>
 
@@ -449,9 +490,15 @@ console.log("AUTH MODAL RENDERING");
 </div>
 
           )}
-<p className="mt-5 text-center text-xs leading-relaxed text-gray-500">
+<div className="auth-security-note">
+<ShieldCheck size={15} />
+<span>Your information stays private and secure.</span>
+</div>
+<p className="terms auth-terms">
 
-            By continuing, you agree to OffiGO's Terms of Service and Privacy Policy.
+            By continuing, you agree to OffiGO's Terms of Service and Privacy
+
+            Policy.
 </p>
 </div>
 </div>
