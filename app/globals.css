@@ -396,3 +396,109 @@ body{
    transform: scale(1.25);
  }
 }
+/* OffiGO Mobile Header Login Fix */
+
+@media (max-width: 700px) {
+
+  .nav-actions {
+
+    display: flex !important;
+
+    align-items: center;
+
+    gap: 6px;
+
+    margin-left: auto;
+
+    margin-right: 10px;
+
+  }
+
+  .nav-actions .login-btn {
+
+    display: inline-flex !important;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 7px;
+
+    color: #fff;
+
+    font-size: 11px;
+
+    padding: 9px 8px;
+
+    white-space: nowrap;
+
+  }
+
+  .nav-actions .nav-cta {
+
+    display: inline-flex;
+
+    padding: 9px 10px;
+
+    font-size: 10px;
+
+  }
+
+  .profile-dropdown {
+
+    position: absolute;
+
+    top: calc(100% + 12px);
+
+    right: 0;
+
+    width: 190px;
+
+    z-index: 1000;
+
+    background: #fff;
+
+    border: 1px solid #e2e8f0;
+
+    border-radius: 12px;
+
+    padding: 7px;
+
+    box-shadow: 0 12px 35px #0003;
+
+  }
+
+  .profile-dropdown button {
+
+    width: 100%;
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 10px;
+
+    padding: 12px;
+
+    border: 0;
+
+    border-radius: 8px;
+
+    background: transparent;
+
+    color: #10213c;
+
+    font-size: 12px;
+
+    text-align: left;
+
+  }
+
+  .profile-dropdown button:hover {
+
+    background: #eff6ff;
+
+  }
+
+}
+ 
