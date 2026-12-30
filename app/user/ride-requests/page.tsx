@@ -4,8 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
 
-  ArrowLeft,
-
   CalendarDays,
 
   CarFront,
@@ -26,9 +24,9 @@ import {
 
   XCircle,
 
-} from "lucide-react";
+  LayoutGrid,
 
-import Link from "next/link";
+} from "lucide-react";
 
 import { supabase } from "@/lib/supabase";
 
@@ -166,9 +164,7 @@ export default function RideRequestsPage() {
 
     return requests.filter(
 
-      (request) =>
-
-        request.request_status === activeTab.toLowerCase()
+      (request) => request.request_status === activeTab.toLowerCase()
 
     );
 
@@ -298,130 +294,168 @@ export default function RideRequestsPage() {
 
   };
 
-  const tabs: FilterTab[] = ["All", "Approved", "Pending", "Rejected"];
+  const tabs: {
+
+    name: FilterTab;
+
+    icon: typeof LayoutGrid;
+
+    description: string;
+
+  }[] = [
+
+    { name: "All", icon: LayoutGrid, description: "Every request" },
+
+    { name: "Approved", icon: CheckCircle2, description: "Accepted rides" },
+
+    { name: "Pending", icon: Clock3, description: "Awaiting decision" },
+
+    { name: "Rejected", icon: XCircle, description: "Declined rides" },
+
+  ];
 
   return (
 <UserPageLayout>
 <section className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6">
 <div className="mx-auto max-w-4xl">
-<div className="mb-6">
-<Link
 
-              href="/"
-
-              className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-blue-600"
->
-<ArrowLeft size={16} />
-
-              Back to OffiGO
-</Link>
-<div className="mt-5 flex items-center justify-between gap-3">
+          {/* Page heading */}
+<div className="mb-7 flex items-center justify-between gap-3">
 <div>
 <p className="text-sm font-semibold text-blue-600">
 
-                  Manage your rides
+                Manage your rides
 </p>
 <h1 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">
 
-                  Ride Requests
+                Ride Requests
 </h1>
 <p className="mt-2 text-sm text-slate-500">
 
-                  Review and manage requests received for your rides.
+                Review and manage requests received for your rides.
 </p>
 </div>
 <button
 
-                onClick={loadRequests}
+              onClick={loadRequests}
 
-                disabled={loading}
+              disabled={loading}
 
-                title="Refresh requests"
+              title="Refresh requests"
 
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50"
 >
 <RefreshCw
 
-                  size={17}
+                size={18}
 
-                  className={loading ? "animate-spin" : ""}
+                className={loading ? "animate-spin" : ""}
 
-                />
+              />
 </button>
 </div>
-</div>
-<div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
 
-            {tabs.map((tab) => (
-<div
+          {/* Interactive status cards */}
+<div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
 
-                key={tab}
+            {tabs.map((tab) => {
 
-                className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4"
->
-<p className="text-xs text-slate-500">{tab}</p>
-<p
+              const Icon = tab.icon;
 
-                  className={`mt-1 text-2xl font-bold ${
+              const isActive = activeTab === tab.name;
 
-                    tab === "Approved"
-
-                      ? "text-green-600"
-
-                      : tab === "Pending"
-
-                      ? "text-amber-600"
-
-                      : tab === "Rejected"
-
-                      ? "text-red-600"
-
-                      : "text-slate-900"
-
-                  }`}
->
-
-                  {counts[tab]}
-</p>
-</div>
-
-            ))}
-</div>
-<div className="mb-5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
-<div className="grid grid-cols-4 gap-1">
-
-              {tabs.map((tab) => (
+              return (
 <button
 
-                  key={tab}
+                  key={tab.name}
 
-                  onClick={() => setActiveTab(tab)}
+                  type="button"
 
-                  className={`rounded-xl px-2 py-3 text-xs font-semibold transition sm:text-sm ${
+                  onClick={() => setActiveTab(tab.name)}
 
-                    activeTab === tab
+                  aria-pressed={isActive}
 
-                      ? "bg-blue-600 text-white shadow-sm"
+                  className={`group relative overflow-hidden rounded-2xl border p-4 text-left transition-all duration-200 sm:p-5 ${
 
-                      : "text-slate-600 hover:bg-slate-100"
+                    isActive
+
+                      ? "border-blue-600 bg-gradient-to-br from-blue-600 to-teal-500 text-white shadow-lg shadow-blue-200"
+
+                      : "border-slate-200 bg-white text-slate-700 shadow-sm hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
 
                   }`}
 >
-<span className="block">{tab}</span>
+<div className="flex items-center justify-between gap-2">
 <span
 
-                    className={`mt-0.5 block text-xs ${
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl ${
 
-                      activeTab === tab ? "text-blue-100" : "text-slate-400"
+                        isActive
+
+                          ? "bg-white/20 text-white"
+
+                          : "bg-blue-50 text-blue-600 group-hover:bg-blue-100"
+
+                      }`}
+>
+<Icon size={21} />
+</span>
+
+                    {isActive && (
+<CheckCircle2 size={18} className="text-white" />
+
+                    )}
+</div>
+<p
+
+                    className={`mt-4 text-sm font-semibold ${
+
+                      isActive ? "text-blue-50" : "text-slate-500"
 
                     }`}
 >
 
-                    {counts[tab]}
-</span>
+                    {tab.name}
+</p>
+<p className="mt-1 text-3xl font-bold tracking-tight">
+
+                    {counts[tab.name]}
+</p>
+<p
+
+                    className={`mt-1 text-xs ${
+
+                      isActive ? "text-white/80" : "text-slate-400"
+
+                    }`}
+>
+
+                    {tab.description}
+</p>
 </button>
 
-              ))}
+              );
+
+            })}
+</div>
+
+          {/* Selected filter heading */}
+<div className="mb-4 flex items-center justify-between">
+<div>
+<h2 className="text-sm font-bold uppercase tracking-wide text-slate-700">
+
+                {activeTab === "All"
+
+                  ? "All requests"
+
+                  : `${activeTab} requests`}
+</h2>
+<p className="mt-1 text-xs text-slate-500">
+
+                Showing {filteredRequests.length}{" "}
+
+                {filteredRequests.length === 1 ? "request" : "requests"}
+</p>
 </div>
 </div>
 
@@ -435,6 +469,13 @@ export default function RideRequestsPage() {
 
           {loading ? (
 <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+<RefreshCw
+
+                className="mx-auto mb-3 animate-spin text-blue-500"
+
+                size={24}
+
+              />
 
               Loading ride requests...
 </div>
@@ -476,7 +517,7 @@ export default function RideRequestsPage() {
 
                     key={request.request_id}
 
-                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md sm:p-5"
 >
 <div className="flex flex-wrap items-start justify-between gap-3">
 <div>
@@ -559,7 +600,7 @@ export default function RideRequestsPage() {
 
                             href={`tel:${request.passenger_phone}`}
 
-                            className="mb-2 flex items-center gap-2 text-sm text-slate-700"
+                            className="mb-2 flex items-center gap-2 text-sm text-slate-700 hover:text-blue-600"
 >
 <Phone size={15} />
 
@@ -573,7 +614,7 @@ export default function RideRequestsPage() {
 
                             href={`mailto:${request.passenger_email}`}
 
-                            className="flex items-center gap-2 break-all text-sm text-slate-700"
+                            className="flex items-center gap-2 break-all text-sm text-slate-700 hover:text-blue-600"
 >
 <Mail size={15} />
 
@@ -619,7 +660,7 @@ export default function RideRequestsPage() {
 
                             disabled={isUpdating}
 
-                            className="flex items-center justify-center gap-2 rounded-xl bg-green-600 px-3 py-3 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
+                            className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 px-3 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-105 disabled:opacity-50"
 >
 <CheckCircle2 size={16} />
 
@@ -635,11 +676,11 @@ export default function RideRequestsPage() {
 
                             disabled={isUpdating}
 
-                            className="flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 py-3 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                            className="flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
 >
 <XCircle size={16} />
 
-                            Reject
+                            {isUpdating ? "Updating..." : "Reject"}
 </button>
 </div>
 </>
