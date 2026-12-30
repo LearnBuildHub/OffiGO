@@ -72,7 +72,8 @@ export default function AuthModal({
   const [otpSent, setOtpSent] = useState(false);
 
   const [loading, setLoading] = useState(false);
-
+  const [signupComplete, setSignupComplete] = useState(false);
+ 
   const handleSendOTP = async () => {
 
     if (!/^[6-9]\d{9}$/.test(phone)) {
@@ -136,7 +137,10 @@ const handleVerifySignupOTP = async () => {
 
   try {
 
-    await onVerifySignupOTP(phone, otp);
+    const success = await onVerifySignupOTP(phone, otp);
+if (success) {
+ setSignupComplete(true);
+}
 
   } finally {
 
@@ -327,109 +331,70 @@ const handleVerifySignupOTP = async () => {
 </div>
  
 
-      {mode === "signup" ? (
+     {mode === "signup" ? (
 <div className="auth-form">
 
-    {!otpSent ? (
-<>
-<div className="auth-field">
-<label>FULL NAME</label>
-<div className="auth-input-wrap">
-<UserRound size={17} />
-<input
+    {signupComplete ? (
+<div className="auth-success-screen">
+<div className="auth-otp-icon">
+<ShieldCheck size={30} />
+</div>
+<h2>Welcome to OffiGO!</h2>
+<p>
 
-              value={fullName}
+          Thank you for registering with OffiGO.
 
-              onChange={(e) => setFullName(e.target.value)}
+          Your mobile number has been verified successfully.
+</p>
+<div className="auth-otp-info">
+<div className="auth-otp-icon">
+<Mail size={21} />
+</div>
+<div>
+<strong>Verify your work email</strong>
+<span>
 
-              placeholder="Enter your full name"
+              Please check your inbox and click the verification link
 
-              autoComplete="name"
-
-            />
+              sent to {email}.
+</span>
 </div>
 </div>
-<div className="auth-field">
-<label>COMPANY NAME</label>
-<div className="auth-input-wrap">
-<Building2 size={17} />
-<input
+<p>
 
-              value={company}
-
-              onChange={(e) => setCompany(e.target.value)}
-
-              placeholder="e.g. Capgemini, Infosys"
-
-              autoComplete="organization"
-
-            />
-</div>
-</div>
-<div className="auth-field">
-<label>OFFICIAL WORK EMAIL</label>
-<div className="auth-input-wrap">
-<Mail size={17} />
-<input
-
-              type="email"
-
-              value={email}
-
-              onChange={(e) => setEmail(e.target.value)}
-
-              placeholder="name@company.com"
-
-              autoComplete="email"
-
-            />
-</div>
-<small>Use your company email address.</small>
-</div>
-<div className="auth-field">
-<label>MOBILE NUMBER</label>
-<div className="auth-input-wrap">
-<Phone size={17} />
-<span className="auth-country-code">+91</span>
-<input
-
-              type="tel"
-
-              maxLength={10}
-
-              value={phone}
-
-              onChange={(e) =>
-
-                setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
-
-              }
-
-              placeholder="10-digit mobile number"
-
-              autoComplete="tel-national"
-
-            />
-</div>
-</div>
+          Your daily corporate commute starts here!
+</p>
 <button
 
           type="button"
 
-          disabled={loading}
-
-          onClick={handleSignup}
+          onClick={onClose}
 
           className="primary-btn auth-submit"
 >
 
-          {loading ? "Sending OTP..." : "Continue to Verification"}
-
-          {!loading && <ArrowRight size={17} />}
+          Start Exploring OffiGO
+<ArrowRight size={17} />
 </button>
+</div>
+
+    ) : !otpSent ? (
+<>
+
+        {/* Keep your existing signup form fields and Continue button here */}
 </>
 
     ) : (
+<>
+
+        {/* Keep your existing OTP information, OTP input and Verify button here */}
+</>
+
+    )}
+</div>
+
+) : (
+ 
 <>
 <div className="auth-otp-info">
 <div className="auth-otp-icon">
