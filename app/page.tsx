@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 import AuthModal from "@/components/auth/AuthModal";
-
+import AppHeader from "@/components/layout/AppHeader";
+ 
 import {
 
   ArrowRight, ArrowUpRight, Bike, CalendarDays, CarFront, Check,
@@ -74,7 +75,7 @@ export default function Home() {
 
   const [toast, setToast] = useState("");
 
-  const [menu, setMenu] = useState(false);
+  
 
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
@@ -554,7 +555,7 @@ export default function Home() {
 
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 
-    setMenu(false);
+    
 
   };
 
@@ -946,162 +947,7 @@ export default function Home() {
 
   return (
 <main>
-<header className="topbar">
-<div className="nav-wrap">
-<a className="brand" href="#">
-<img
-
-              src="/offigo-logo.png"
-
-              alt="OffiGO"
-
-              style={{
-
-                height: "52px",
-
-                width: "auto",
-
-                objectFit: "contain",
-
-              }}
-
-            />
-</a>
-<nav className={menu ? "nav-links open" : "nav-links"}>
-<button onClick={() => scrollTo("how")}>How it works</button>
-<button onClick={() => scrollTo("rides")}>Explore rides</button>
-<button onClick={() => scrollTo("why")}>Why OffiGO</button>
-<button
-
-              onClick={() => {
-
-                window.location.href = "tel:+919140034860";
-
-              }}
->
-
-              Connect with Offigo
-</button>
-</nav>
-<div className="nav-actions">
-
-            {isLoggedIn ? (
-<div style={{ position: "relative" }}>
-<button
-
-                  className="login-btn"
-
-                  onClick={() => setProfileMenu(!profileMenu)}
->
-<UserRound size={18} />
-<span>{authDisplayName}</span>
-<ChevronDown size={15} />
-</button>
-
-                {profileMenu && (
-<div className="profile-dropdown">
-<button
-
-                      onClick={() => {
-
-                        setProfileMenu(false);
-
-                        window.location.href = "/my-profile";
-
-                      }}
->
-<UserRound size={17} /> My Profile
-</button>
-<button
-
-                      onClick={() => {
-
-                        setProfileMenu(false);
-
-                        window.location.href = "/user/my-rides";
-
-                      }}
->
-<CarFront size={17} /> My Rides
-</button>
-<button
-
-                      onClick={() => {
-
-                        setProfileMenu(false);
-
-                        window.location.href = "/user/ride-requests";
-
-                      }}
->
-<Users size={17} /> Ride Requests
-</button>
-<button
-
-                      onClick={() => {
-
-                        setProfileMenu(false);
-
-                        window.location.href = "/user/my-requests";
-
-                      }}
->
-<Users size={17} /> My Requests
-</button>
-<button
-
-                      onClick={async () => {
-
-                        const { error } = await supabase.auth.signOut();
-
-                        if (error) {
-
-                          notify(error.message);
-
-                          return;
-
-                        }
-
-                        setProfileMenu(false);
-
-                        notify("Logged out successfully!");
-
-                      }}
->
-<X size={17} /> Logout
-</button>
-</div>
-
-                )}
-</div>
-
-            ) : isInstalled ? (
-<button className="login-btn" onClick={() => setAuth(true)}>
-
-                Login / Signup
-</button>
-
-            ) : (
-<button className="nav-cta" onClick={handleInstallApp}>
-
-                Install App <ArrowRight size={17} />
-</button>
-
-            )}
-</div>
-<button
-
-            className="mobile-menu"
-
-            onClick={() => setMenu(!menu)}
-
-            aria-label="Toggle menu"
->
-
-            {menu ? <X /> : <Menu />}
-</button>
-</div>
-</header>
+<AppHeader />
 <section className="hero">
 <div className="hero-grid"></div>
 <div className="hero-inner">
