@@ -30,29 +30,39 @@ import {
 
   Bike,
 
+  Eye,
+
+  EyeOff,
+
+  KeyRound,
+
+  CheckCircle2,
+
 } from "lucide-react";
+
+type SignupData = {
+
+  fullName: string;
+
+  company: string;
+
+  email: string;
+
+  phone: string;
+
+  password: string;
+
+};
 
 type AuthModalProps = {
 
   onClose: () => void;
 
-  onSendOTP: (phone: string) => Promise<boolean>;
+  onSignup: (data: SignupData) => Promise<boolean>;
 
-  onVerifyOTP: (phone: string, otp: string) => Promise<boolean>;
+  onSignIn: (email: string, password: string) => Promise<boolean>;
 
-  onVerifySignupOTP: (phone: string, otp: string) => Promise<boolean>;
-
-  onSignup: (data: {
-
-    fullName: string;
-
-    company: string;
-
-    email: string;
-
-    phone: string;
-
-  }) => Promise<boolean>;
+  onForgotPassword: (email: string) => Promise<boolean>;
 
 };
 
@@ -60,17 +70,15 @@ export default function AuthModal({
 
   onClose,
 
-  onSendOTP,
-
-  onVerifyOTP,
-
-  onVerifySignupOTP,
-
   onSignup,
+
+  onSignIn,
+
+  onForgotPassword,
 
 }: AuthModalProps) {
 
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
 
   const [fullName, setFullName] = useState("");
 
@@ -80,107 +88,67 @@ export default function AuthModal({
 
   const [phone, setPhone] = useState("");
 
-  const [otp, setOtp] = useState("");
+  const [password, setPassword] = useState("");
 
-  const [otpSent, setOtpSent] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const [showPassword, setShowPassword] = useState(false);
+
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [loading, setLoading] = useState(false);
 
   const [signupComplete, setSignupComplete] = useState(false);
 
-  const handleSendOTP = async () => {
+  const [successMessage, setSuccessMessage] = useState("");
 
-    if (!/^[6-9]\d{9}$/.test(phone)) {
+  const [errorMessage, setErrorMessage] = useState("");
 
-      alert("Please enter a valid 10-digit mobile number.");
+  const validEmail = (value: string) =>
 
-      return;
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
-    }
+  const resetMessages = () => {
 
-    setLoading(true);
+    setErrorMessage("");
 
-    try {
-
-      const success = await onSendOTP(phone);
-
-      if (success) setOtpSent(true);
-
-    } finally {
-
-      setLoading(false);
-
-    }
+    setSuccessMessage("");
 
   };
 
-  const handleVerifyOTP = async () => {
+  const switchMode = (nextMode: "signin" | "signup" | "forgot") => {
 
-    if (!/^\d{6}$/.test(otp)) {
+    setMode(nextMode);
 
-      alert("Please enter a valid 6-digit OTP.");
+    resetMessages();
 
-      return;
+    setSignupComplete(false);
 
-    }
+    setPassword("");
 
-    setLoading(true);
+    setConfirmPassword("");
 
-    try {
+    setShowPassword(false);
 
-      await onVerifyOTP(phone, otp);
-
-    } finally {
-
-      setLoading(false);
-
-    }
-
-  };
-
-  const handleVerifySignupOTP = async () => {
-
-    if (!/^\d{6}$/.test(otp)) {
-
-      alert("Please enter a valid 6-digit OTP.");
-
-      return;
-
-    }
-
-    setLoading(true);
-
-    try {
-
-      const success = await onVerifySignupOTP(phone, otp);
-
-      if (success) {
-
-        setSignupComplete(true);
-
-      }
-
-    } finally {
-
-      setLoading(false);
-
-    }
+    setShowConfirmPassword(false);
 
   };
 
   const handleSignup = async () => {
 
-    if (!fullName.trim() || !company.trim() || !email.trim()) {
+    resetMessages();
 
-      alert("Please fill in all details.");
+    if (!fullName.trim() || !company.trim() || !email.trim() || !phone) {
+
+      setErrorMessage("Please fill in all the required details.");
 
       return;
 
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!validEmail(email.trim())) {
 
-      alert("Please enter a valid email address.");
+      setErrorMessage("Please enter a valid work email address.");
 
       return;
 
@@ -188,7 +156,23 @@ export default function AuthModal({
 
     if (!/^[6-9]\d{9}$/.test(phone)) {
 
-      alert("Please enter a valid mobile number.");
+      setErrorMessage("Please enter a valid 10-digit mobile number.");
+
+      return;
+
+    }
+
+    if (password.length < 8) {
+
+      setErrorMessage("Password must contain at least 8 characters.");
+
+      return;
+
+    }
+
+    if (password !== confirmPassword) {
+
+      setErrorMessage("Passwords do not match.");
 
       return;
 
@@ -208,15 +192,25 @@ export default function AuthModal({
 
         phone,
 
+        password,
+
       });
 
       if (success) {
 
-        setOtp("");
+        setSignupComplete(true);
 
-        setOtpSent(true);
+        setErrorMessage("");
+
+      } else {
+
+        setErrorMessage("Signup could not be completed. Please try again.");
 
       }
+
+    } catch {
+
+      setErrorMessage("Something went wrong. Please try again.");
 
     } finally {
 
@@ -226,15 +220,91 @@ export default function AuthModal({
 
   };
 
-  const switchMode = (nextMode: "signin" | "signup") => {
+  const handleSignIn = async () => {
 
-    setMode(nextMode);
+    resetMessages();
 
-    setOtpSent(false);
+    if (!email.trim() || !password) {
 
-    setOtp("");
+      setErrorMessage("Please enter your email and password.");
 
-    setSignupComplete(false);
+      return;
+
+    }
+
+    if (!validEmail(email.trim())) {
+
+      setErrorMessage("Please enter a valid email address.");
+
+      return;
+
+    }
+
+    setLoading(true);
+
+    try {
+
+      const success = await onSignIn(email.trim().toLowerCase(), password);
+
+      if (!success) {
+
+        setErrorMessage("Unable to sign in. Please check your credentials.");
+
+      }
+
+    } catch {
+
+      setErrorMessage("Something went wrong. Please try again.");
+
+    } finally {
+
+      setLoading(false);
+
+    }
+
+  };
+
+  const handleForgotPassword = async () => {
+
+    resetMessages();
+
+    if (!validEmail(email.trim())) {
+
+      setErrorMessage("Please enter your registered email address.");
+
+      return;
+
+    }
+
+    setLoading(true);
+
+    try {
+
+      const success = await onForgotPassword(email.trim().toLowerCase());
+
+      if (success) {
+
+        setSuccessMessage(
+
+          "If an account exists with this email, a password reset link will be sent."
+
+        );
+
+      } else {
+
+        setErrorMessage("Unable to process your request. Please try again.");
+
+      }
+
+    } catch {
+
+      setErrorMessage("Something went wrong. Please try again.");
+
+    } finally {
+
+      setLoading(false);
+
+    }
 
   };
 
@@ -291,7 +361,7 @@ export default function AuthModal({
 <span className="auth-feature-divider" />
 <div className="auth-feature">
 <ShieldCheck size={21} />
-<span>Safe & Verified</span>
+<span>Safe & Secure</span>
 </div>
 </div>
 <div className="auth-header-copy auth-header-copy-centered">
@@ -306,41 +376,37 @@ export default function AuthModal({
 
                 ? "You're one of us!"
 
-                : mode === "signin"
+                : mode === "signup"
 
-                  ? otpSent
+                ? "Join your community"
 
-                    ? "Verify your number"
+                : mode === "forgot"
 
-                    : "Welcome back!"
+                ? "Reset your password"
 
-                  : otpSent
-
-                    ? "Verify your number"
-
-                    : "Join your community"}
+                : "Welcome back!"}
 </h2>
 <p>
 
               {signupComplete
 
-                ? "Your OffiGO registration is successful."
+                ? "Your OffiGO account is ready. Let's make your daily commute better."
 
-                : mode === "signin"
+                : mode === "signup"
 
-                  ? otpSent
+                ? "A smarter commute starts with people from your workplace."
 
-                    ? `Enter the OTP sent to +91 ${phone}`
+                : mode === "forgot"
 
-                    : "Sign in and connect with colleagues on your daily commute."
+                ? "Enter your registered email to receive password reset instructions."
 
-                  : "A smarter commute starts with people from your workplace."}
+                : "Sign in and connect with colleagues on your daily commute."}
 </p>
 </div>
 </div>
 <div className="auth-modal-body">
 
-          {!signupComplete && (
+          {!signupComplete && mode !== "forgot" && (
 <div className="auth-tabs">
 <button
 
@@ -370,70 +436,67 @@ export default function AuthModal({
 
           )}
 
-          {mode === "signup" ? (
-<div className="auth-form">
-
-              {signupComplete ? (
+          {signupComplete ? (
 <div className="auth-success-screen">
 <div className="auth-otp-icon">
-<ShieldCheck size={30} />
+<CheckCircle2 size={30} />
 </div>
 <h2>Welcome to OffiGO!</h2>
 <p>
 
-                    Thank you for registering with OffiGO.
+                Hey {fullName.trim()}, your registration was successful.
 
-                    Your mobile number has been verified successfully.
+                Your OffiGO account has been created.
 </p>
 <div className="auth-otp-info">
 <div className="auth-otp-icon">
-<Mail size={21} />
+<ShieldCheck size={21} />
 </div>
 <div>
-<strong>Verify your work email</strong>
+<strong>Your account is ready</strong>
 <span>
 
-                        Please check your inbox and click the verification
+                    You can now explore available rides, connect with
 
-                        link sent to {email}.
+                    colleagues and offer rides from your workplace.
 </span>
 </div>
 </div>
 <p>
 
-                    Your daily corporate commute starts here!
+                Your daily corporate commute starts here!
 </p>
 <button
 
-                    type="button"
+                type="button"
 
-                    onClick={onClose}
+                onClick={onClose}
 
-                    className="primary-btn auth-submit"
+                className="primary-btn auth-submit"
 >
 
-                    Start Exploring OffiGO
+                Start Exploring OffiGO
 <ArrowRight size={17} />
 </button>
 </div>
 
-              ) : !otpSent ? (
-<>
+          ) : mode === "signup" ? (
+<div className="auth-form">
 <div className="auth-field">
 <label>FULL NAME</label>
 <div className="auth-input-wrap">
 <UserRound size={17} />
 <input
 
-                        value={fullName}
+                    value={fullName}
 
-                        onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) => setFullName(e.target.value)}
 
-                        placeholder="Enter your full name"
+                    placeholder="Enter your full name"
 
-                        autoComplete="name"
+                    autoComplete="name"
 
-                      />
+                  />
 </div>
 </div>
 <div className="auth-field">
@@ -442,15 +505,15 @@ export default function AuthModal({
 <Building2 size={17} />
 <input
 
-                        value={company}
+                    value={company}
 
-                        onChange={(e) => setCompany(e.target.value)}
+                    onChange={(e) => setCompany(e.target.value)}
 
-                        placeholder="e.g. Capgemini, Infosys"
+                    placeholder="e.g. Capgemini, Infosys"
 
-                        autoComplete="organization"
+                    autoComplete="organization"
 
-                      />
+                  />
 </div>
 </div>
 <div className="auth-field">
@@ -459,17 +522,17 @@ export default function AuthModal({
 <Mail size={17} />
 <input
 
-                        type="email"
+                    type="email"
 
-                        value={email}
+                    value={email}
 
-                        onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => setEmail(e.target.value)}
 
-                        placeholder="name@company.com"
+                    placeholder="name@company.com"
 
-                        autoComplete="email"
+                    autoComplete="email"
 
-                      />
+                  />
 </div>
 <small>Use your company email address.</small>
 </div>
@@ -480,248 +543,283 @@ export default function AuthModal({
 <span className="auth-country-code">+91</span>
 <input
 
-                        type="tel"
+                    type="tel"
 
-                        maxLength={10}
+                    maxLength={10}
 
-                        value={phone}
+                    value={phone}
 
-                        onChange={(e) =>
+                    onChange={(e) =>
 
-                          setPhone(
+                      setPhone(
 
-                            e.target.value.replace(/\D/g, "").slice(0, 10)
+                        e.target.value.replace(/\D/g, "").slice(0, 10)
 
-                          )
+                      )
 
-                        }
+                    }
 
-                        placeholder="10-digit mobile number"
+                    placeholder="10-digit mobile number"
 
-                        autoComplete="tel-national"
+                    autoComplete="tel-national"
 
-                      />
-</div>
-</div>
-<button
-
-                    type="button"
-
-                    disabled={loading}
-
-                    onClick={handleSignup}
-
-                    className="primary-btn auth-submit"
->
-
-                    {loading ? "Sending OTP..." : "Continue to Verification"}
-
-                    {!loading && <ArrowRight size={17} />}
-</button>
-</>
-
-              ) : (
-<>
-<div className="auth-otp-info">
-<div className="auth-otp-icon">
-<LockKeyhole size={21} />
-</div>
-<div>
-<strong>Verify your mobile number</strong>
-<span>OTP sent to +91 {phone}</span>
+                  />
 </div>
 </div>
 <div className="auth-field">
-<label>ENTER 6-DIGIT OTP</label>
+<label>CREATE PASSWORD</label>
+<div className="auth-input-wrap">
+<LockKeyhole size={17} />
 <input
 
-                      className="auth-otp-input"
+                    type={showPassword ? "text" : "password"}
 
-                      type="tel"
+                    value={password}
 
-                      maxLength={6}
+                    onChange={(e) => setPassword(e.target.value)}
 
-                      value={otp}
+                    placeholder="Minimum 8 characters"
 
-                      onChange={(e) =>
+                    autoComplete="new-password"
 
-                        setOtp(
-
-                          e.target.value.replace(/\D/g, "").slice(0, 6)
-
-                        )
-
-                      }
-
-                      placeholder="Enter OTP"
-
-                      autoComplete="one-time-code"
-
-                    />
-</div>
+                  />
 <button
 
                     type="button"
 
-                    disabled={loading}
+                    onClick={() => setShowPassword(!showPassword)}
 
-                    onClick={handleVerifySignupOTP}
-
-                    className="primary-btn auth-submit"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
 >
 
-                    {loading ? "Verifying..." : "Verify Mobile Number"}
-
-                    {!loading && <ArrowRight size={17} />}
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
 </button>
+</div>
+</div>
+<div className="auth-field">
+<label>CONFIRM PASSWORD</label>
+<div className="auth-input-wrap">
+<LockKeyhole size={17} />
+<input
+
+                    type={showConfirmPassword ? "text" : "password"}
+
+                    value={confirmPassword}
+
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+
+                    placeholder="Re-enter your password"
+
+                    autoComplete="new-password"
+
+                  />
 <button
 
                     type="button"
 
-                    onClick={() => {
+                    onClick={() =>
 
-                      setOtpSent(false);
+                      setShowConfirmPassword(!showConfirmPassword)
 
-                      setOtp("");
+                    }
+
+                    aria-label={
+
+                      showConfirmPassword ? "Hide password" : "Show password"
+
+                    }
+>
+
+                    {showConfirmPassword ? (
+<EyeOff size={17} />
+
+                    ) : (
+<Eye size={17} />
+
+                    )}
+</button>
+</div>
+</div>
+
+              {errorMessage && (
+<div className="auth-otp-info">
+<span>{errorMessage}</span>
+</div>
+
+              )}
+<button
+
+                type="button"
+
+                disabled={loading}
+
+                onClick={handleSignup}
+
+                className="primary-btn auth-submit"
+>
+
+                {loading ? "Creating your account..." : "Create My Account"}
+
+                {!loading && <ArrowRight size={17} />}
+</button>
+</div>
+
+          ) : mode === "forgot" ? (
+<div className="auth-form">
+<div className="auth-field">
+<label>REGISTERED EMAIL ADDRESS</label>
+<div className="auth-input-wrap">
+<Mail size={17} />
+<input
+
+                    type="email"
+
+                    value={email}
+
+                    onChange={(e) => {
+
+                      setEmail(e.target.value);
+
+                      resetMessages();
 
                     }}
 
-                    className="auth-change-number"
->
+                    placeholder="Enter your registered email"
 
-                    Go back and edit details
-</button>
-</>
+                    autoComplete="email"
+
+                  />
+</div>
+</div>
+
+              {errorMessage && (
+<div className="auth-otp-info">
+<span>{errorMessage}</span>
+</div>
 
               )}
+
+              {successMessage && (
+<div className="auth-otp-info">
+<CheckCircle2 size={20} />
+<span>{successMessage}</span>
+</div>
+
+              )}
+<button
+
+                type="button"
+
+                disabled={loading}
+
+                onClick={handleForgotPassword}
+
+                className="primary-btn auth-submit"
+>
+
+                {loading ? "Sending..." : "Send Reset Link"}
+
+                {!loading && <ArrowRight size={17} />}
+</button>
+<button
+
+                type="button"
+
+                onClick={() => switchMode("signin")}
+
+                className="auth-change-number"
+>
+
+                Back to Sign In
+</button>
 </div>
 
           ) : (
 <div className="auth-form">
-
-              {!otpSent ? (
-<>
 <div className="auth-field">
-<label>REGISTERED MOBILE NUMBER</label>
+<label>WORK EMAIL ADDRESS</label>
 <div className="auth-input-wrap">
-<Phone size={17} />
-<span className="auth-country-code">+91</span>
+<Mail size={17} />
 <input
 
-                        type="tel"
+                    type="email"
 
-                        maxLength={10}
+                    value={email}
 
-                        value={phone}
+                    onChange={(e) => setEmail(e.target.value)}
 
-                        onChange={(e) =>
+                    placeholder="Enter your registered email"
 
-                          setPhone(
+                    autoComplete="email"
 
-                            e.target.value.replace(/\D/g, "").slice(0, 10)
-
-                          )
-
-                        }
-
-                        placeholder="10-digit mobile number"
-
-                        autoComplete="tel-national"
-
-                      />
-</div>
-</div>
-<button
-
-                    type="button"
-
-                    disabled={loading}
-
-                    onClick={handleSendOTP}
-
-                    className="primary-btn auth-submit"
->
-
-                    {loading ? "Sending OTP..." : "Continue with OTP"}
-
-                    {!loading && <ArrowRight size={17} />}
-</button>
-</>
-
-              ) : (
-<>
-<div className="auth-otp-info">
-<div className="auth-otp-icon">
-<LockKeyhole size={21} />
-</div>
-<div>
-<strong>OTP verification</strong>
-<span>We've sent a code to +91 {phone}</span>
+                  />
 </div>
 </div>
 <div className="auth-field">
-<label>ENTER 6-DIGIT OTP</label>
+<label>PASSWORD</label>
+<div className="auth-input-wrap">
+<LockKeyhole size={17} />
 <input
 
-                      className="auth-otp-input"
+                    type={showPassword ? "text" : "password"}
 
-                      type="tel"
+                    value={password}
 
-                      maxLength={6}
+                    onChange={(e) => setPassword(e.target.value)}
 
-                      value={otp}
+                    placeholder="Enter your password"
 
-                      onChange={(e) =>
+                    autoComplete="current-password"
 
-                        setOtp(
+                  />
+<button
 
-                          e.target.value.replace(/\D/g, "").slice(0, 6)
+                    type="button"
 
-                        )
+                    onClick={() => setShowPassword(!showPassword)}
 
-                      }
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+>
 
-                      placeholder="Enter OTP"
-
-                      autoComplete="one-time-code"
-
-                    />
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+</button>
 </div>
+</div>
+<div style={{ textAlign: "right" }}>
 <button
 
-                    type="button"
+                  type="button"
 
-                    disabled={loading}
+                  onClick={() => switchMode("forgot")}
 
-                    onClick={handleVerifyOTP}
-
-                    className="primary-btn auth-submit"
+                  className="auth-change-number"
 >
 
-                    {loading ? "Verifying..." : "Verify & Login"}
-
-                    {!loading && <ArrowRight size={17} />}
+                  Forgot Password?
 </button>
-<button
+</div>
 
-                    type="button"
-
-                    onClick={() => {
-
-                      setOtpSent(false);
-
-                      setOtp("");
-
-                    }}
-
-                    className="auth-change-number"
->
-
-                    Change mobile number
-</button>
-</>
+              {errorMessage && (
+<div className="auth-otp-info">
+<span>{errorMessage}</span>
+</div>
 
               )}
+<button
+
+                type="button"
+
+                disabled={loading}
+
+                onClick={handleSignIn}
+
+                className="primary-btn auth-submit"
+>
+
+                {loading ? "Signing In..." : "Sign In to OffiGO"}
+
+                {!loading && <ArrowRight size={17} />}
+</button>
 </div>
 
           )}
