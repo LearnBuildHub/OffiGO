@@ -76,6 +76,8 @@ export default function RideRequestsPage() {
 
   const [error, setError] = useState("");
 
+  const [highlightedRequestId, setHighlightedRequestId] = useState("");
+
   const loadRequests = useCallback(async () => {
 
     setLoading(true);
@@ -110,7 +112,49 @@ export default function RideRequestsPage() {
 
       if (requestError) throw requestError;
 
-      setRequests((data || []) as RideRequest[]);
+      const loadedRequests = (data || []) as RideRequest[];
+
+      setRequests(loadedRequests);
+
+      const requestId = new URLSearchParams(
+
+        window.location.search
+
+      ).get("requestId");
+
+      if (requestId) {
+
+        setHighlightedRequestId(requestId);
+
+        const targetRequest = loadedRequests.find(
+
+          (request) => request.request_id === requestId
+
+        );
+
+        if (targetRequest) {
+
+          setActiveTab(
+
+            targetRequest.request_status === "approved"
+
+              ? "Approved"
+
+              : targetRequest.request_status === "rejected"
+
+              ? "Rejected"
+
+              : "Pending"
+
+          );
+
+        } else {
+
+          setError("The requested ride could not be found.");
+
+        }
+
+      }
 
     } catch (err) {
 
@@ -140,17 +184,55 @@ export default function RideRequestsPage() {
 
   }, [loadRequests]);
 
+  useEffect(() => {
+
+    if (loading || !highlightedRequestId) return;
+
+    const timer = window.setTimeout(() => {
+
+      const element = document.getElementById(
+
+        `request-${highlightedRequestId}`
+
+      );
+
+      element?.scrollIntoView({
+
+        behavior: "smooth",
+
+        block: "center",
+
+      });
+
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+
+  }, [loading, highlightedRequestId, activeTab, requests]);
+
   const counts = useMemo(
 
     () => ({
 
       All: requests.length,
 
-      Approved: requests.filter((r) => r.request_status === "approved").length,
+      Approved: requests.filter(
 
-      Pending: requests.filter((r) => r.request_status === "pending").length,
+        (r) => r.request_status === "approved"
 
-      Rejected: requests.filter((r) => r.request_status === "rejected").length,
+      ).length,
+
+      Pending: requests.filter(
+
+        (r) => r.request_status === "pending"
+
+      ).length,
+
+      Rejected: requests.filter(
+
+        (r) => r.request_status === "rejected"
+
+      ).length,
 
     }),
 
@@ -164,7 +246,9 @@ export default function RideRequestsPage() {
 
     return requests.filter(
 
-      (request) => request.request_status === activeTab.toLowerCase()
+      (request) =>
+
+        request.request_status === activeTab.toLowerCase()
 
     );
 
@@ -254,21 +338,19 @@ export default function RideRequestsPage() {
 
     if (!value) return "Date unavailable";
 
-    return new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString(
+    return new Date(
 
-      "en-IN",
+      `${value.slice(0, 10)}T00:00:00`
 
-      {
+    ).toLocaleDateString("en-IN", {
 
-        day: "numeric",
+      day: "numeric",
 
-        month: "short",
+      month: "short",
 
-        year: "numeric",
+      year: "numeric",
 
-      }
-
-    );
+    });
 
   };
 
@@ -318,8 +400,6 @@ export default function RideRequestsPage() {
 <UserPageLayout>
 <section className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6">
 <div className="mx-auto max-w-4xl">
-
-          {/* Page heading */}
 <div className="mb-7 flex items-center justify-between gap-3">
 <div>
 <p className="text-sm font-semibold text-blue-600">
@@ -354,8 +434,6 @@ export default function RideRequestsPage() {
               />
 </button>
 </div>
-
-          {/* Interactive status cards */}
 <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
 
             {tabs.map((tab) => {
@@ -438,8 +516,6 @@ export default function RideRequestsPage() {
 
             })}
 </div>
-
-          {/* Selected filter heading */}
 <div className="mb-4 flex items-center justify-between">
 <div>
 <h2 className="text-sm font-bold uppercase tracking-wide text-slate-700">
@@ -515,9 +591,19 @@ export default function RideRequestsPage() {
                 return (
 <article
 
+                    id={`request-${request.request_id}`}
+
                     key={request.request_id}
 
-                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md sm:p-5"
+                    className={`rounded-2xl border bg-white p-4 shadow-sm transition-all duration-500 sm:p-5 ${
+
+                      highlightedRequestId === request.request_id
+
+                        ? "border-blue-500 ring-4 ring-blue-100 shadow-lg"
+
+                        : "border-slate-200 hover:shadow-md"
+
+                    }`}
 >
 <div className="flex flex-wrap items-start justify-between gap-3">
 <div>
