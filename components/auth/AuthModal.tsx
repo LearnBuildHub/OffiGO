@@ -41,16 +41,11 @@ type AuthModalProps = {
   onVerifyOTP: (phone: string, otp: string) => Promise<boolean>;
 
   onSignup: (data: {
-
-    fullName: string;
-
-    company: string;
-
-    email: string;
-
-    phone: string;
-
-  }) => void;
+   fullName: string;
+   company: string;
+   email: string;
+   phone: string;
+ }) => Promise<boolean>;
 
 };
 
@@ -132,45 +127,64 @@ export default function AuthModal({
 
   };
 
-  const handleSignup = () => {
+  const handleSignup = async () => {
 
-    if (!fullName.trim() || !company.trim() || !email.trim()) {
+  if (!fullName.trim() || !company.trim() || !email.trim()) {
 
-      alert("Please fill in all details.");
+    alert("Please fill in all details.");
 
-      return;
+    return;
 
-    }
+  }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
 
-      alert("Please enter a valid email address.");
+    alert("Please enter a valid email address.");
 
-      return;
+    return;
 
-    }
+  }
 
-    if (!/^[6-9]\d{9}$/.test(phone)) {
+  if (!/^[6-9]\d{9}$/.test(phone)) {
 
-      alert("Please enter a valid mobile number.");
+    alert("Please enter a valid mobile number.");
 
-      return;
+    return;
 
-    }
+  }
 
-    onSignup({
+  setLoading(true);
+
+  try {
+
+    const success = await onSignup({
 
       fullName: fullName.trim(),
 
       company: company.trim(),
 
-      email: email.trim(),
+      email: email.trim().toLowerCase(),
 
       phone,
 
     });
 
-  };
+    if (success) {
+
+      setOtp("");
+
+      setOtpSent(true);
+
+    }
+
+  } finally {
+
+    setLoading(false);
+
+  }
+
+};
+ 
 
   const switchMode = (nextMode: "signin" | "signup") => {
 
@@ -377,16 +391,13 @@ export default function AuthModal({
 </div>
 </div>
 <button
-
-                type="button"
-
-                onClick={handleSignup}
-
-                className="primary-btn auth-submit"
+ type="button"
+ disabled={loading}
+ onClick={handleSignup}
+ className="primary-btn auth-submit"
 >
-
-                Continue to Verification
-<ArrowRight size={17} />
+ {loading ? "Sending OTP..." : "Continue to Verification"}
+ {!loading && <ArrowRight size={17} />}
 </button>
 </div>
 
