@@ -42,6 +42,12 @@ type NotificationItem = {
 
   message: string;
 
+  type: string;
+
+  related_ride_id: string | null;
+
+  related_request_id: string | null;
+
   created_at: string;
 
   is_read: boolean;
@@ -85,6 +91,8 @@ export default function AppHeader() {
     window.setTimeout(() => setToast(""), 2800);
 
   };
+
+  // Check PWA installation
 
   useEffect(() => {
 
@@ -148,6 +156,8 @@ export default function AppHeader() {
 
   }, []);
 
+  // Authentication state
+
   useEffect(() => {
 
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -197,7 +207,10 @@ export default function AppHeader() {
     return () => subscription.unsubscribe();
 
   }, []);
-useEffect(() => {
+
+  // Load notifications and subscribe to Supabase Realtime
+
+  useEffect(() => {
 
     let isActive = true;
 
@@ -211,7 +224,7 @@ useEffect(() => {
 
         .select(
 
-          "id, title, message, created_at, is_read"
+          "id, title, message, type, related_ride_id, related_request_id, created_at, is_read"
 
         )
 
@@ -221,9 +234,17 @@ useEffect(() => {
 
         .limit(50);
 
-      if (!error && isActive) {
+      if (error) {
 
-        setNotifications(data || []);
+        console.error("Load notifications error:", error);
+
+        return;
+
+      }
+
+      if (isActive) {
+
+        setNotifications((data || []) as NotificationItem[]);
 
       }
 
@@ -249,9 +270,7 @@ useEffect(() => {
 
       if (error || !user || !isActive) return;
 
-      await loadNotifications(user.id);
-
-      if (!isActive) return;
+      // Subscribe first, then fetch latest notifications.
 
       notificationChannel = supabase
 
@@ -275,17 +294,41 @@ useEffect(() => {
 
           () => {
 
-            loadNotifications(user.id);
+            void loadNotifications(user.id);
 
           }
 
         )
 
-        .subscribe();
+        .subscribe((status) => {
+
+          if (status === "SUBSCRIBED" && isActive) {
+
+            void loadNotifications(user.id);
+
+          }
+
+          if (status === "CHANNEL_ERROR") {
+
+            console.error("OffiGO notification realtime channel error.");
+
+          }
+
+          if (status === "TIMED_OUT") {
+
+            console.error("OffiGO notification realtime subscription timed out.");
+
+          }
+
+        });
+
+      // Initial fetch also runs independently of subscription status.
+
+      await loadNotifications(user.id);
 
     };
 
-    setupNotifications();
+    void setupNotifications();
 
     return () => {
 
@@ -293,14 +336,16 @@ useEffect(() => {
 
       if (notificationChannel) {
 
-        supabase.removeChannel(notificationChannel);
+        void supabase.removeChannel(notificationChannel);
 
       }
 
     };
 
   }, [isLoggedIn]);
- 
+
+  // Install app
+
   const handleInstallApp = async () => {
 
     if (deferredPrompt) {
@@ -328,6 +373,8 @@ useEffect(() => {
     }
 
   };
+
+  // Signup
 
   const startSignup = async (data: {
 
@@ -417,6 +464,8 @@ useEffect(() => {
 
   };
 
+  // Sign in
+
   const handleSignIn = async (
 
     email: string,
@@ -469,6 +518,8 @@ useEffect(() => {
 
   };
 
+  // Navigate to page
+
   const goTo = (path: string) => {
 
     setMenu(false);
@@ -481,22 +532,7 @@ useEffect(() => {
 
   };
 
- const handleNotificationClick = () => {
-
-    const willOpen = !notificationOpen;
-
-    setNotificationOpen(willOpen);
-
-    setProfileMenu(false);
-
-    if (willOpen) {
-
-      markNotificationsRead();
-
-    }
-
-  };
- 
+  // Mark all notifications as read
 
   const markNotificationsRead = async () => {
 
@@ -539,7 +575,145 @@ useEffect(() => {
     );
 
   };
- 
+
+  // Open or close notification panel
+
+  const handleNotificationClick = () => {
+
+    const willOpen = !notificationOpen;
+
+    setNotificationOpen(willOpen);
+
+    setProfileMenu(false);
+
+    if (willOpen) {
+
+      void markNotificationsRead();
+
+    }
+
+  };
+
+  // Resolve notification destination
+
+  const getNotificationPath = (
+
+    notification: NotificationItem
+
+  ): string | null => {
+
+    const requestId = notification.related_request_id;
+
+    const rideId = notification.related_ride_id;
+
+    if (notification.type === "ride_request") {
+
+      if (requestId) {
+
+        return `/user/ride-requests?requestId=${encodeURIComponent(requestId)}`;
+
+      }
+
+      if (rideId) {
+
+        return `/user/my-rides?rideId=${encodeURIComponent(rideId)}`;
+
+      }
+
+      return "/user/ride-requests";
+
+    }
+
+    if (notification.type === "ride_status") {
+
+      if (requestId) {
+
+        return `/user/my-requests?requestId=${encodeURIComponent(requestId)}`;
+
+      }
+
+      return "/user/my-requests";
+
+    }
+
+    // Fallback for other notification types having related IDs
+
+    if (requestId) {
+
+      return `/user/my-requests?requestId=${encodeURIComponent(requestId)}`;
+
+    }
+
+    if (rideId) {
+
+      return `/user/my-rides?rideId=${encodeURIComponent(rideId)}`;
+
+    }
+
+    return null;
+
+  };
+
+  // Click an individual notification
+
+  const handleNotificationItemClick = async (
+
+    notification: NotificationItem
+
+  ) => {
+
+    const destination = getNotificationPath(notification);
+
+    if (!destination) {
+
+      notify("This notification does not have a linked page yet.");
+
+      return;
+
+    }
+
+    // Close notification panel
+
+    setNotificationOpen(false);
+
+    // Update local notification state immediately
+
+    setNotifications((previous) =>
+
+      previous.map((item) =>
+item.id === notification.id
+
+          ? { ...item, is_read: true }
+
+          : item
+
+      )
+
+    );
+
+    // Mark only the clicked notification as read
+
+    if (!notification.is_read) {
+
+      const { error } = await supabase
+
+        .from("notifications")
+
+        .update({ is_read: true })
+
+        .eq("id", notification.id);
+
+      if (error) {
+
+        console.error("Mark notification as read error:", error);
+
+      }
+
+    }
+
+    router.push(destination);
+
+  };
 
   return (
 <>
@@ -610,10 +784,7 @@ useEffect(() => {
 <div className="offigo-notification-heading">
 <div>
 <b>Notifications</b>
-<span>
-
-                              {unreadCount} unread
-</span>
+<span>{unreadCount} unread</span>
 </div>
 <button
 
@@ -639,9 +810,17 @@ useEffect(() => {
 <div className="offigo-notification-list">
 
                             {notifications.map((notification) => (
-<div
+<button
 
                                 key={notification.id}
+
+                                type="button"
+
+                                onClick={() =>
+
+                                  handleNotificationItemClick(notification)
+
+                                }
 
                                 className={`offigo-notification-item ${
 
@@ -650,9 +829,12 @@ useEffect(() => {
                                 }`}
 >
 <span className="offigo-notification-dot" />
-<div>
+<span className="offigo-notification-content">
 <b>{notification.title}</b>
-<p>{notification.message}</p>
+<span className="offigo-notification-message">
+
+                                    {notification.message}
+</span>
 <small>
 
                                     {new Date(
@@ -661,8 +843,8 @@ useEffect(() => {
 
                                     ).toLocaleString()}
 </small>
-</div>
-</div>
+</span>
+</button>
 
                             ))}
 </div>
@@ -693,16 +875,24 @@ useEffect(() => {
                     {profileMenu && (
 <div className="profile-dropdown">
 <button onClick={() => goTo("/user/my-profile")}>
-<UserRound size={17} /> My Profile
+<UserRound size={17} />
+
+                          My Profile
 </button>
 <button onClick={() => goTo("/user/my-rides")}>
-<CarFront size={17} /> My Rides
+<CarFront size={17} />
+
+                          My Rides
 </button>
 <button onClick={() => goTo("/user/ride-requests")}>
-<Users size={17} /> Ride Requests
+<Users size={17} />
+
+                          Ride Requests
 </button>
 <button onClick={() => goTo("/user/my-requests")}>
-<Users size={17} /> My Requests
+<Users size={17} />
+
+                          My Requests
 </button>
 <button
 
@@ -726,7 +916,9 @@ useEffect(() => {
 
                           }}
 >
-<X size={17} /> Logout
+<X size={17} />
+
+                          Logout
 </button>
 </div>
 
@@ -825,8 +1017,6 @@ useEffect(() => {
           flex-shrink: 0;
 
         }
-
-        /* Profile icon, name and arrow in one horizontal row */
 
         .login-btn {
 
@@ -1090,13 +1280,33 @@ useEffect(() => {
 
         .offigo-notification-item {
 
+          width: 100%;
+
           display: flex;
 
           gap: 10px;
 
           padding: 13px;
 
+          border: 0;
+
           border-bottom: 1px solid #f1f5f9;
+
+          background: white;
+
+          color: inherit;
+
+          text-align: left;
+
+          cursor: pointer;
+
+          transition: background 0.15s ease;
+
+        }
+
+        .offigo-notification-item:hover {
+
+          background: #f8fafc;
 
         }
 
@@ -1122,13 +1332,25 @@ useEffect(() => {
 
         }
 
+        .offigo-notification-content {
+
+          min-width: 0;
+
+          display: flex;
+
+          flex: 1;
+
+          flex-direction: column;
+
+        }
+
         .offigo-notification-item b {
 
           font-size: 13px;
 
         }
 
-        .offigo-notification-item p {
+        .offigo-notification-message {
 
           margin: 4px 0;
 
@@ -1225,7 +1447,6 @@ useEffect(() => {
         }
 
       `}</style>
- 
 </>
 
   );
