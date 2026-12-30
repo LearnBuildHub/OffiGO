@@ -197,7 +197,110 @@ export default function AppHeader() {
     return () => subscription.unsubscribe();
 
   }, []);
+useEffect(() => {
 
+    let isActive = true;
+
+    let notificationChannel: ReturnType<typeof supabase.channel> | null = null;
+
+    const loadNotifications = async (userId: string) => {
+
+      const { data, error } = await supabase
+
+        .from("notifications")
+
+        .select(
+
+          "id, title, message, created_at, is_read"
+
+        )
+
+        .eq("user_id", userId)
+
+        .order("created_at", { ascending: false })
+
+        .limit(50);
+
+      if (!error && isActive) {
+
+        setNotifications(data || []);
+
+      }
+
+    };
+
+    const setupNotifications = async () => {
+
+      if (!isLoggedIn) {
+
+        setNotifications([]);
+
+        return;
+
+      }
+
+      const {
+
+        data: { user },
+
+        error,
+
+      } = await supabase.auth.getUser();
+
+      if (error || !user || !isActive) return;
+
+      await loadNotifications(user.id);
+
+      if (!isActive) return;
+
+      notificationChannel = supabase
+
+        .channel(`offigo-notifications-${user.id}`)
+
+        .on(
+
+          "postgres_changes",
+
+          {
+
+            event: "*",
+
+            schema: "public",
+
+            table: "notifications",
+
+            filter: `user_id=eq.${user.id}`,
+
+          },
+
+          () => {
+
+            loadNotifications(user.id);
+
+          }
+
+        )
+
+        .subscribe();
+
+    };
+
+    setupNotifications();
+
+    return () => {
+
+      isActive = false;
+
+      if (notificationChannel) {
+
+        supabase.removeChannel(notificationChannel);
+
+      }
+
+    };
+
+  }, [isLoggedIn]);
+ 
   const handleInstallApp = async () => {
 
     if (deferredPrompt) {
@@ -378,15 +481,50 @@ export default function AppHeader() {
 
   };
 
-  const handleNotificationClick = () => {
+ const handleNotificationClick = () => {
 
-    setNotificationOpen((previous) => !previous);
+    const willOpen = !notificationOpen;
+
+    setNotificationOpen(willOpen);
 
     setProfileMenu(false);
 
-  };
+    if (willOpen) {
 
-  const markNotificationsRead = () => {
+      markNotificationsRead();
+
+    }
+
+  };
+ 
+
+  const markNotificationsRead = async () => {
+
+    const {
+
+      data: { user },
+
+    } = await supabase.auth.getUser();
+
+    if (!user) return;
+
+    const { error } = await supabase
+
+      .from("notifications")
+
+      .update({ is_read: true })
+
+      .eq("user_id", user.id)
+
+      .eq("is_read", false);
+
+    if (error) {
+
+      notify("Unable to update notifications.");
+
+      return;
+
+    }
 
     setNotifications((previous) =>
 
@@ -401,6 +539,7 @@ export default function AppHeader() {
     );
 
   };
+ 
 
   return (
 <>
