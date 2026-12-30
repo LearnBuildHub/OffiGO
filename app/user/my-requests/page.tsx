@@ -78,6 +78,10 @@ export default function MyRequestsPage() {
 
   const [error, setError] = useState("");
 
+  const [highlightedRequestId, setHighlightedRequestId] = useState("");
+
+  // Load passenger requests
+
   const loadRequests = useCallback(async () => {
 
     setLoading(true);
@@ -112,7 +116,63 @@ export default function MyRequestsPage() {
 
       if (requestError) throw requestError;
 
-      setRequests((data || []) as PassengerRequest[]);
+      const loadedRequests = (data || []) as PassengerRequest[];
+
+      setRequests(loadedRequests);
+
+      // Find the exact request received from notification URL
+
+      const params = new URLSearchParams(window.location.search);
+
+      const requestId = params.get("requestId");
+
+      if (requestId) {
+
+        const matchingRequest = loadedRequests.find(
+
+          (request) => request.request_id === requestId
+
+        );
+
+        if (matchingRequest) {
+
+          setHighlightedRequestId(requestId);
+
+          const status = matchingRequest.request_status?.toLowerCase();
+
+          if (
+
+            status === "approved" ||
+
+            status === "pending" ||
+
+            status === "rejected"
+
+          ) {
+
+            const matchingTab =
+
+              status.charAt(0).toUpperCase() + status.slice(1);
+
+            setActiveTab(matchingTab as FilterTab);
+
+          } else {
+
+            setActiveTab("All");
+
+          }
+
+        } else {
+
+          setHighlightedRequestId("");
+
+        }
+
+      } else {
+
+        setHighlightedRequestId("");
+
+      }
 
     } catch (err) {
 
@@ -141,6 +201,40 @@ export default function MyRequestsPage() {
     loadRequests();
 
   }, [loadRequests]);
+
+  // Scroll to the exact request after it appears on screen
+
+  useEffect(() => {
+
+    if (loading || !highlightedRequestId) return;
+
+    const timer = window.setTimeout(() => {
+
+      const element = document.getElementById(
+
+        `request-${highlightedRequestId}`
+
+      );
+
+      if (element) {
+
+        element.scrollIntoView({
+
+          behavior: "smooth",
+
+          block: "center",
+
+        });
+
+      }
+
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+
+  }, [loading, highlightedRequestId, activeTab, requests]);
+
+  // Request counts
 
   const counts = useMemo(
 
@@ -172,6 +266,8 @@ export default function MyRequestsPage() {
 
   );
 
+  // Filter requests
+
   const filteredRequests = useMemo(() => {
 
     if (activeTab === "All") return requests;
@@ -185,6 +281,8 @@ export default function MyRequestsPage() {
     );
 
   }, [requests, activeTab]);
+
+  // Date formatting
 
   const formatDate = (value: string) => {
 
@@ -208,6 +306,8 @@ export default function MyRequestsPage() {
 
   };
 
+  // Time formatting
+
   const formatTime = (value: string) => {
 
     if (!value) return "Time unavailable";
@@ -229,6 +329,8 @@ export default function MyRequestsPage() {
     });
 
   };
+
+  // Status tabs
 
   const tabs: {
 
@@ -499,13 +601,36 @@ export default function MyRequestsPage() {
 
                   request.request_status === "approved";
 
+                const isHighlighted =
+
+                  highlightedRequestId === request.request_id;
+
                 return (
 <article
 
                     key={request.request_id}
 
-                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md sm:p-5"
+                    id={`request-${request.request_id}`}
+
+                    className={`rounded-2xl border bg-white p-4 shadow-sm transition-all duration-300 sm:p-5 ${
+
+                      isHighlighted
+
+                        ? "border-blue-500 ring-2 ring-blue-200 shadow-lg shadow-blue-100"
+
+                        : "border-slate-200 hover:shadow-md"
+
+                    }`}
 >
+
+                    {isHighlighted && (
+<div className="mb-3 flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700">
+<CheckCircle2 size={15} />
+
+                        Notification opened this request
+</div>
+
+                    )}
 <div className="flex flex-wrap items-start justify-between gap-3">
 <div>
 <h2 className="font-bold text-slate-900">
