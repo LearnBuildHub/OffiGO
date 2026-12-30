@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 
-import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { useRouter } from "next/navigation";
 
 import {
 
   ArrowRight,
-
-  CarFront,
 
   ChevronDown,
 
@@ -16,39 +16,123 @@ import {
 
   UserRound,
 
+  CarFront,
+
   Users,
 
   X,
+
+  Check,
 
 } from "lucide-react";
 
 import { supabase } from "@/lib/supabase";
 
-export default function UserPageLayout({
+import AuthModal from "@/components/auth/AuthModal";
 
-  children,
-
-}: {
+type Props = {
 
   children: ReactNode;
 
-}) {
+};
 
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+export default function UserPageLayout({ children }: Props) {
 
-  const [displayName, setDisplayName] = useState("My Account");
+  const router = useRouter();
+
+  const [menu, setMenu] = useState(false);
 
   const [profileMenu, setProfileMenu] = useState(false);
 
-  const [mobileMenu, setMobileMenu] = useState(false);
+  const [auth, setAuth] = useState(false);
+
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  const [authDisplayName, setAuthDisplayName] = useState("My Account");
+
+  const [toast, setToast] = useState("");
+
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+
+  const [isInstalled, setIsInstalled] = useState(false);
+
+  const notify = (message: string) => {
+
+    setToast(message);
+
+    window.setTimeout(() => setToast(""), 2800);
+
+  };
 
   useEffect(() => {
 
-    const updateUser = (session: any) => {
+    const checkInstalled = () => {
+
+      const isIOSStandalone =
+
+        (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+      const isDisplayStandalone =
+
+        window.matchMedia("(display-mode: standalone)").matches;
+
+      const isFullscreen =
+
+        window.matchMedia("(display-mode: fullscreen)").matches;
+
+      setIsInstalled(
+
+        isIOSStandalone || isDisplayStandalone || isFullscreen
+
+      );
+
+    };
+
+    checkInstalled();
+
+    const standaloneQuery = window.matchMedia("(display-mode: standalone)");
+
+    standaloneQuery.addEventListener("change", checkInstalled);
+
+    const handleBeforeInstall = (event: Event) => {
+
+      event.preventDefault();
+
+      setDeferredPrompt(event);
+
+    };
+
+    const handleInstalled = () => {
+
+      setIsInstalled(true);
+
+      setDeferredPrompt(null);
+
+    };
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+
+    window.addEventListener("appinstalled", handleInstalled);
+
+    return () => {
+
+      standaloneQuery.removeEventListener("change", checkInstalled);
+
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+
+      window.removeEventListener("appinstalled", handleInstalled);
+
+    };
+
+  }, []);
+
+  useEffect(() => {
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
 
       setIsLoggedIn(!!session);
 
-      setDisplayName(
+      setAuthDisplayName(
 
         session?.user?.user_metadata?.full_name ||
 
@@ -58,12 +142,6 @@ export default function UserPageLayout({
 
       );
 
-    };
-
-    supabase.auth.getSession().then(({ data }) => {
-
-      updateUser(data.session);
-
     });
 
     const {
@@ -72,7 +150,17 @@ export default function UserPageLayout({
 
     } = supabase.auth.onAuthStateChange((_event, session) => {
 
-      updateUser(session);
+      setIsLoggedIn(!!session);
+
+      setAuthDisplayName(
+
+        session?.user?.user_metadata?.full_name ||
+
+          session?.user?.email ||
+
+          "My Account"
+
+      );
 
     });
 
@@ -80,29 +168,191 @@ export default function UserPageLayout({
 
   }, []);
 
-  const logout = async () => {
+  const handleInstallApp = async () => {
 
-    const { error } = await supabase.auth.signOut();
+    if (deferredPrompt) {
 
-    if (error) {
+      await deferredPrompt.prompt();
 
-      alert(error.message);
+      await deferredPrompt.userChoice;
 
-      return;
+      setDeferredPrompt(null);
+
+    } else {
+
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+      notify(
+
+        isIOS
+
+          ? "Tap Share and select Add to Home Screen."
+
+          : "Use your browser menu to install OffiGO."
+
+      );
 
     }
 
+  };
+
+  const startSignup = async (data: {
+
+    fullName: string;
+
+    company: string;
+
+    email: string;
+
+    phone: string;
+
+    password: string;
+
+  }): Promise<boolean> => {
+
+    const formattedPhone = `+91${data.phone}`;
+
+    const { data: authData, error } = await supabase.auth.signUp({
+
+      email: data.email,
+
+      password: data.password,
+
+      options: {
+
+        data: {
+
+          full_name: data.fullName,
+
+          company_name: data.company,
+
+          phone: formattedPhone,
+
+          work_email: data.email,
+
+        },
+
+      },
+
+    });
+
+    if (error) {
+
+      notify(error.message);
+
+      return false;
+
+    }
+
+    if (!authData.user || !authData.session) {
+
+      notify("Please check your email confirmation settings in Supabase.");
+
+      return false;
+
+    }
+
+    const { error: profileError } = await supabase.from("profiles").insert({
+
+      id: authData.user.id,
+
+      full_name: data.fullName,
+
+      company_name: data.company,
+
+      work_email: data.email,
+
+      phone: formattedPhone,
+
+    });
+
+    if (profileError) {
+
+      notify(`Profile setup failed: ${profileError.message}`);
+
+      return false;
+
+    }
+
+    setAuthDisplayName(data.fullName);
+
+    setIsLoggedIn(true);
+
+    notify(`Welcome to OffiGO, ${data.fullName}!`);
+
+    return true;
+
+  };
+
+  const handleSignIn = async (
+
+    email: string,
+
+    password: string
+
+  ): Promise<boolean> => {
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+
+      email,
+
+      password,
+
+    });
+
+    if (error) {
+
+      notify(
+
+        error.message.toLowerCase().includes("invalid login credentials")
+
+          ? "Incorrect email or password. Please try again."
+
+          : error.message
+
+      );
+
+      return false;
+
+    }
+
+    setAuthDisplayName(
+
+      data.user.user_metadata?.full_name ||
+
+        data.user.email ||
+
+        "My Account"
+
+    );
+
+    setIsLoggedIn(true);
+
+    setAuth(false);
+
+    notify("Welcome back! Login successful.");
+
+    return true;
+
+  };
+
+  const goTo = (path: string) => {
+
+    setMenu(false);
+
     setProfileMenu(false);
 
-    window.location.href = "/";
+    router.push(path);
 
   };
 
   return (
-<main>
+<>
+
+      {/* Exact OffiGO homepage header */}
 <header className="topbar">
 <div className="nav-wrap">
-<Link className="brand" href="/">
+<a className="brand" href="/">
 <img
 
               src="/offigo-logo.png"
@@ -120,27 +370,16 @@ export default function UserPageLayout({
               }}
 
             />
-</Link>
-<nav className={mobileMenu ? "nav-links open" : "nav-links"}>
-<Link href="/#how" onClick={() => setMobileMenu(false)}>
-
-              How it works
-</Link>
-<Link href="/#rides" onClick={() => setMobileMenu(false)}>
-
-              Explore rides
-</Link>
-<Link href="/#why" onClick={() => setMobileMenu(false)}>
-
-              Why OffiGO
-</Link>
+</a>
+<nav className={menu ? "nav-links open" : "nav-links"}>
+<button onClick={() => goTo("/#how")}>How it works</button>
+<button onClick={() => goTo("/#rides")}>Explore rides</button>
+<button onClick={() => goTo("/#why")}>Why OffiGO</button>
 <button
 
               onClick={() => {
 
                 window.location.href = "tel:+919140034860";
-
-                setMobileMenu(false);
 
               }}
 >
@@ -159,53 +398,46 @@ export default function UserPageLayout({
                   onClick={() => setProfileMenu(!profileMenu)}
 >
 <UserRound size={18} />
-<span>{displayName}</span>
+<span>{authDisplayName}</span>
 <ChevronDown size={15} />
 </button>
 
                 {profileMenu && (
 <div className="profile-dropdown">
-<button
-
-                      onClick={() => {
-
-                        window.location.href = "/user/my-profile";
-
-                      }}
->
+<button onClick={() => goTo("/user/my-profile")}>
 <UserRound size={17} /> My Profile
 </button>
-<button
-
-                      onClick={() => {
-
-                        window.location.href = "/user/my-rides";
-
-                      }}
->
+<button onClick={() => goTo("/user/my-rides")}>
 <CarFront size={17} /> My Rides
 </button>
-<button
-
-                      onClick={() => {
-
-                        window.location.href = "/user/ride-requests";
-
-                      }}
->
+<button onClick={() => goTo("/user/ride-requests")}>
 <Users size={17} /> Ride Requests
 </button>
+<button onClick={() => goTo("/user/my-requests")}>
+<Users size={17} /> My Requests
+</button>
 <button
 
-                      onClick={() => {
+                      onClick={async () => {
 
-                        window.location.href = "/user/my-requests";
+                        const { error } = await supabase.auth.signOut();
+
+                        if (error) {
+
+                          notify(error.message);
+
+                          return;
+
+                        }
+
+                        setProfileMenu(false);
+
+                        notify("Logged out successfully!");
+
+                        router.push("/");
 
                       }}
 >
-<Users size={17} /> My Requests
-</button>
-<button onClick={logout}>
 <X size={17} /> Logout
 </button>
 </div>
@@ -213,11 +445,17 @@ export default function UserPageLayout({
                 )}
 </div>
 
-            ) : (
-<Link href="/" className="login-btn">
+            ) : isInstalled ? (
+<button className="login-btn" onClick={() => setAuth(true)}>
 
                 Login / Signup
-</Link>
+</button>
+
+            ) : (
+<button className="nav-cta" onClick={handleInstallApp}>
+
+                Install App <ArrowRight size={17} />
+</button>
 
             )}
 </div>
@@ -225,20 +463,23 @@ export default function UserPageLayout({
 
             className="mobile-menu"
 
-            onClick={() => setMobileMenu(!mobileMenu)}
+            onClick={() => setMenu(!menu)}
 
             aria-label="Toggle menu"
 >
 
-            {mobileMenu ? <X /> : <Menu />}
+            {menu ? <X /> : <Menu />}
 </button>
 </div>
 </header>
 
-      {children}
+      {/* Individual page content */}
+<main>{children}</main>
+
+      {/* Exact OffiGO homepage footer */}
 <footer>
 <div className="footer-main">
-<Link className="brand footer-brand" href="/">
+<a className="brand footer-brand" href="/">
 <img
 
               src="/offigo-logo.png"
@@ -256,15 +497,24 @@ export default function UserPageLayout({
               }}
 
             />
-</Link>
+</a>
 <p>
 
             A smarter daily commute, built around your work community.
 </p>
 <div className="footer-links">
-<Link href="/#how">How it works</Link>
-<Link href="/#rides">Explore rides</Link>
-<a href="tel:+919140034860">Contact OffiGO</a>
+<button onClick={() => router.push("/#how")}>
+
+              How it works
+</button>
+<button onClick={() => router.push("/#rides")}>
+
+              Explore rides
+</button>
+<button onClick={() => notify("Help centre coming soon.")}>
+
+              Help centre
+</button>
 </div>
 </div>
 <div className="footer-bottom">
@@ -272,7 +522,29 @@ export default function UserPageLayout({
 <span>Built for better everyday journeys.</span>
 </div>
 </footer>
-</main>
+
+      {auth && (
+<AuthModal
+
+          onClose={() => setAuth(false)}
+
+          onSignup={startSignup}
+
+          onSignIn={handleSignIn}
+
+        />
+
+      )}
+
+      {toast && (
+<div className="toast">
+<Check size={17} />
+
+          {toast}
+</div>
+
+      )}
+</>
 
   );
 
