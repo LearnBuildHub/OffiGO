@@ -687,7 +687,7 @@ export default function AppHeader() {
 
         }
 
-        /* Profile: icon, name and arrow in one horizontal row */
+        /* Profile icon, name and arrow in one horizontal row */
 
         .login-btn {
 
@@ -733,7 +733,7 @@ export default function AppHeader() {
 
           position: relative;
 
-          border: 1px solid rgba(255,255,255,0.14);
+          border: 1px solid rgba(255, 255, 255, 0.14);
 
           border-radius: 12px;
 
@@ -799,7 +799,7 @@ export default function AppHeader() {
 
           border-radius: 14px;
 
-          box-shadow: 0 14px 40px rgba(0,0,0,0.16);
+          box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16);
 
         }
 
@@ -1041,8 +1041,6 @@ export default function AppHeader() {
 
           }
 
-          /* Keep notification popup fully inside mobile screen */
-
           .offigo-notification-panel {
 
             position: fixed;
@@ -1086,7 +1084,9 @@ export default function AppHeader() {
           }
 
         }
- </style>
+
+      `}</style>
+ 
 </>
 
   );
