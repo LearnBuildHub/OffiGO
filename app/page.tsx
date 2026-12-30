@@ -1042,7 +1042,7 @@ export default function Home() {
 
                         setProfileMenu(false);
 
-                        window.location.href = "/my-requests";
+                        window.location.href = "/user/my-requests";
 
                       }}
 >
