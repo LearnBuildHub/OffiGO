@@ -60,8 +60,6 @@ type AuthModalProps = {
 
   onSignIn: (email: string, password: string) => Promise<boolean>;
 
-  onForgotPassword: (email: string) => Promise<boolean>;
-
 };
 
 export default function AuthModal({
@@ -72,11 +70,9 @@ export default function AuthModal({
 
   onSignIn,
 
-  onForgotPassword,
-
 }: AuthModalProps) {
 
-  const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
 
   const [fullName, setFullName] = useState("");
 
@@ -98,8 +94,6 @@ export default function AuthModal({
 
   const [signupComplete, setSignupComplete] = useState(false);
 
-  const [successMessage, setSuccessMessage] = useState("");
-
   const [errorMessage, setErrorMessage] = useState("");
 
   const validEmail = (value: string) =>
@@ -110,11 +104,9 @@ export default function AuthModal({
 
     setErrorMessage("");
 
-    setSuccessMessage("");
-
   };
 
-  const switchMode = (nextMode: "signin" | "signup" | "forgot") => {
+  const switchMode = (nextMode: "signin" | "signup") => {
 
     setMode(nextMode);
 
@@ -262,50 +254,6 @@ export default function AuthModal({
 
   };
 
-  const handleForgotPassword = async () => {
-
-    resetMessages();
-
-    if (!validEmail(email.trim())) {
-
-      setErrorMessage("Please enter your registered email address.");
-
-      return;
-
-    }
-
-    setLoading(true);
-
-    try {
-
-      const success = await onForgotPassword(email.trim().toLowerCase());
-
-      if (success) {
-
-        setSuccessMessage(
-
-          "If an account exists with this email, a password reset link will be sent."
-
-        );
-
-      } else {
-
-        setErrorMessage("Unable to process your request. Please try again.");
-
-      }
-
-    } catch {
-
-      setErrorMessage("Something went wrong. Please try again.");
-
-    } finally {
-
-      setLoading(false);
-
-    }
-
-  };
-
   return (
 <div className="modal-backdrop auth-modal-backdrop">
 <div
@@ -378,10 +326,6 @@ export default function AuthModal({
 
                 ? "Join your community"
 
-                : mode === "forgot"
-
-                ? "Reset your password"
-
                 : "Welcome back!"}
 </h2>
 <p>
@@ -394,17 +338,13 @@ export default function AuthModal({
 
                 ? "A smarter commute starts with people from your workplace."
 
-                : mode === "forgot"
-
-                ? "Enter your registered email to receive password reset instructions."
-
                 : "Sign in and connect with colleagues on your daily commute."}
 </p>
 </div>
 </div>
 <div className="auth-modal-body">
 
-          {!signupComplete && mode !== "forgot" && (
+          {!signupComplete && (
 <div className="auth-tabs">
 <button
 
@@ -655,76 +595,6 @@ export default function AuthModal({
 </button>
 </div>
 
-          ) : mode === "forgot" ? (
-<div className="auth-form">
-<div className="auth-field">
-<label>REGISTERED EMAIL ADDRESS</label>
-<div className="auth-input-wrap">
-<Mail size={17} />
-<input
-
-                    type="email"
-
-                    value={email}
-
-                    onChange={(e) => {
-
-                      setEmail(e.target.value);
-
-                      resetMessages();
-
-                    }}
-
-                    placeholder="Enter your registered email"
-
-                    autoComplete="email"
-
-                  />
-</div>
-</div>
-
-              {errorMessage && (
-<div className="auth-otp-info">
-<span>{errorMessage}</span>
-</div>
-
-              )}
-
-              {successMessage && (
-<div className="auth-otp-info">
-<CheckCircle2 size={20} />
-<span>{successMessage}</span>
-</div>
-
-              )}
-<button
-
-                type="button"
-
-                disabled={loading}
-
-                onClick={handleForgotPassword}
-
-                className="primary-btn auth-submit"
->
-
-                {loading ? "Sending..." : "Send Reset Link"}
-
-                {!loading && <ArrowRight size={17} />}
-</button>
-<button
-
-                type="button"
-
-                onClick={() => switchMode("signin")}
-
-                className="auth-change-number"
->
-
-                Back to Sign In
-</button>
-</div>
-
           ) : (
 <div className="auth-form">
 <div className="auth-field">
@@ -775,19 +645,6 @@ export default function AuthModal({
                     {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
 </button>
 </div>
-</div>
-<div style={{ textAlign: "right" }}>
-<button
-
-                  type="button"
-
-                  onClick={() => switchMode("forgot")}
-
-                  className="auth-change-number"
->
-
-                  Forgot Password?
-</button>
 </div>
 
               {errorMessage && (
