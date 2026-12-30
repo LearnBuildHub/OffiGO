@@ -1018,7 +1018,7 @@ export default function Home() {
 
                         setProfileMenu(false);
 
-                        window.location.href = "/my-rides";
+                        window.location.href = "/user/my-rides";
 
                       }}
 >
@@ -1030,7 +1030,7 @@ export default function Home() {
 
                         setProfileMenu(false);
 
-                        window.location.href = "/ride-requests";
+                        window.location.href = "/user/ride-requests";
 
                       }}
 >
