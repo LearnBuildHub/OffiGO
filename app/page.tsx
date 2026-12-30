@@ -710,87 +710,106 @@ export default function Home() {
 
   // User confirms the ride request.
 
-  const confirmRideRequest = async () => {
+ const confirmRideRequest = async () => {
 
-    if (!pendingRideRequest || isSubmittingRequest) return;
+  if (!pendingRideRequest || isSubmittingRequest) return;
 
-    setIsSubmittingRequest(true);
+  setIsSubmittingRequest(true);
 
-    try {
+  try {
 
-      const {
+    const {
 
-        data: { user },
+      data: { user },
 
-        error: userError,
+      error: userError,
 
-      } = await supabase.auth.getUser();
+    } = await supabase.auth.getUser();
 
-      if (userError || !user) {
+    if (userError || !user) {
 
-        notify("Your session has expired. Please sign in again.");
-
-        setShowRideConfirmation(false);
-
-        setPendingRideRequest(null);
-
-        setAuth(true);
-
-        return;
-
-      }
-
-      const { error } = await supabase.from("ride_requests").insert({
-
-        ride_id: pendingRideRequest.id,
-
-        passenger_user_id: user.id,
-
-      });
-
-      if (error) {
-
-        console.error("Ride request error:", error);
-
-        if (
-
-          error.code === "23505" ||
-
-          error.message.toLowerCase().includes("duplicate")
-
-        ) {
-
-          notify("You have already requested to join this ride.");
-
-        } else {
-
-          notify(`Could not send ride request: ${error.message}`);
-
-        }
-
-        return;
-
-      }
+      notify("Your session has expired. Please sign in again.");
 
       setShowRideConfirmation(false);
 
       setPendingRideRequest(null);
 
-      notify("Your ride request has been sent successfully!");
+      setAuth(true);
 
-    } catch (error) {
-
-      console.error("Unexpected ride request error:", error);
-
-      notify("Something went wrong. Please try again.");
-
-    } finally {
-
-      setIsSubmittingRequest(false);
+      return;
 
     }
 
-  };
+    const passengerName =
+
+      user.user_metadata?.full_name ||
+
+      user.user_metadata?.name ||
+
+      user.email?.split("@")[0];
+
+    if (!passengerName) {
+
+      notify("Passenger name not found. Please update your profile.");
+
+      return;
+
+    }
+
+    const { error } = await supabase.from("ride_requests").insert({
+
+      ride_id: pendingRideRequest.id,
+
+      passenger_user_id: user.id,
+
+      passenger_name: passengerName,
+
+    });
+
+    if (error) {
+
+      console.error("Ride request error:", error);
+
+      if (
+
+        error.code === "23505" ||
+
+        error.message.toLowerCase().includes("duplicate")
+
+      ) {
+
+        notify("You have already requested to join this ride.");
+
+      } else {
+
+        notify(`Could not send ride request: ${error.message}`);
+
+      }
+
+      return;
+
+    }
+
+    setShowRideConfirmation(false);
+
+    setPendingRideRequest(null);
+
+    notify("Your ride request has been sent successfully!");
+
+  } catch (error) {
+
+    console.error("Unexpected ride request error:", error);
+
+    notify("Something went wrong. Please try again.");
+
+  } finally {
+
+    setIsSubmittingRequest(false);
+
+  }
+
+};
+ 
 
   const cancelRideRequest = () => {
 
