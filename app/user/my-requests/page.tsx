@@ -6,8 +6,6 @@ import Link from "next/link";
 
 import {
 
-  ArrowLeft,
-
   CalendarDays,
 
   CarFront,
@@ -27,6 +25,8 @@ import {
   Users,
 
   XCircle,
+
+  Layers,
 
 } from "lucide-react";
 
@@ -148,11 +148,23 @@ export default function MyRequestsPage() {
 
       All: requests.length,
 
-      Approved: requests.filter((r) => r.request_status === "approved").length,
+      Approved: requests.filter(
 
-      Pending: requests.filter((r) => r.request_status === "pending").length,
+        (r) => r.request_status === "approved"
 
-      Rejected: requests.filter((r) => r.request_status === "rejected").length,
+      ).length,
+
+      Pending: requests.filter(
+
+        (r) => r.request_status === "pending"
+
+      ).length,
+
+      Rejected: requests.filter(
+
+        (r) => r.request_status === "rejected"
+
+      ).length,
 
     }),
 
@@ -218,24 +230,86 @@ export default function MyRequestsPage() {
 
   };
 
-  const tabs: FilterTab[] = ["All", "Approved", "Pending", "Rejected"];
+  const tabs: {
+
+    name: FilterTab;
+
+    icon: typeof Layers;
+
+    description: string;
+
+    iconColor: string;
+
+    activeColor: string;
+
+  }[] = [
+
+    {
+
+      name: "All",
+
+      icon: Layers,
+
+      description: "Total requests",
+
+      iconColor: "text-blue-600",
+
+      activeColor: "from-blue-600 to-cyan-500",
+
+    },
+
+    {
+
+      name: "Approved",
+
+      icon: CheckCircle2,
+
+      description: "Confirmed rides",
+
+      iconColor: "text-emerald-600",
+
+      activeColor: "from-blue-600 to-cyan-500",
+
+    },
+
+    {
+
+      name: "Pending",
+
+      icon: Clock3,
+
+      description: "Awaiting approval",
+
+      iconColor: "text-amber-600",
+
+      activeColor: "from-blue-600 to-cyan-500",
+
+    },
+
+    {
+
+      name: "Rejected",
+
+      icon: XCircle,
+
+      description: "Declined requests",
+
+      iconColor: "text-red-600",
+
+      activeColor: "from-blue-600 to-cyan-500",
+
+    },
+
+  ];
 
   return (
 <UserPageLayout>
 <section className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6">
 <div className="mx-auto max-w-4xl">
+
+          {/* Page Heading */}
 <div className="mb-6">
-<Link
-
-              href="/"
-
-              className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-blue-600"
->
-<ArrowLeft size={16} />
-
-              Back to OffiGO
-</Link>
-<div className="mt-5 flex items-center justify-between gap-3">
+<div className="flex items-center justify-between gap-3">
 <div>
 <p className="text-sm font-semibold text-blue-600">
 
@@ -258,7 +332,7 @@ export default function MyRequestsPage() {
 
                 title="Refresh requests"
 
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50"
 >
 <RefreshCw
 
@@ -270,80 +344,97 @@ export default function MyRequestsPage() {
 </button>
 </div>
 </div>
-<div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
 
-            {tabs.map((tab) => (
-<div
+          {/* Clickable Status Cards */}
+<div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
 
-                key={tab}
+            {tabs.map((tab) => {
 
-                className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4"
->
-<p className="text-xs text-slate-500">{tab}</p>
-<p
+              const isActive = activeTab === tab.name;
 
-                  className={`mt-1 text-2xl font-bold ${
+              const Icon = tab.icon;
 
-                    tab === "Approved"
-
-                      ? "text-green-600"
-
-                      : tab === "Pending"
-
-                      ? "text-amber-600"
-
-                      : tab === "Rejected"
-
-                      ? "text-red-600"
-
-                      : "text-slate-900"
-
-                  }`}
->
-
-                  {counts[tab]}
-</p>
-</div>
-
-            ))}
-</div>
-<div className="mb-5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
-<div className="grid grid-cols-4 gap-1">
-
-              {tabs.map((tab) => (
+              return (
 <button
 
-                  key={tab}
+                  key={tab.name}
 
-                  onClick={() => setActiveTab(tab)}
+                  onClick={() => setActiveTab(tab.name)}
 
-                  className={`rounded-xl px-2 py-3 text-xs font-semibold transition sm:text-sm ${
+                  aria-pressed={isActive}
 
-                    activeTab === tab
+                  className={`group relative overflow-hidden rounded-2xl border p-4 text-left transition-all duration-200 sm:p-5 ${
 
-                      ? "bg-blue-600 text-white shadow-sm"
+                    isActive
 
-                      : "text-slate-600 hover:bg-slate-100"
+                      ? `border-transparent bg-gradient-to-br ${tab.activeColor} text-white shadow-lg shadow-blue-200/60`
+
+                      : "border-slate-200 bg-white text-slate-800 shadow-sm hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"
 
                   }`}
 >
-<span className="block">{tab}</span>
+<div className="flex items-center justify-between gap-2">
 <span
 
-                    className={`mt-0.5 block text-xs ${
+                      className={`text-sm font-semibold ${
 
-                      activeTab === tab ? "text-blue-100" : "text-slate-400"
+                        isActive ? "text-white" : "text-slate-600"
+
+                      }`}
+>
+
+                      {tab.name}
+</span>
+<span
+
+                      className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+
+                        isActive
+
+                          ? "bg-white/20 text-white"
+
+                          : "bg-slate-50 " + tab.iconColor
+
+                      }`}
+>
+<Icon size={19} />
+</span>
+</div>
+<p
+
+                    className={`mt-3 text-3xl font-extrabold ${
+
+                      isActive ? "text-white" : "text-slate-900"
 
                     }`}
 >
 
-                    {counts[tab]}
-</span>
+                    {counts[tab.name]}
+</p>
+<p
+
+                    className={`mt-1 text-xs ${
+
+                      isActive ? "text-blue-50" : "text-slate-400"
+
+                    }`}
+>
+
+                    {tab.description}
+</p>
+
+                  {isActive && (
+<div className="absolute bottom-0 left-0 h-1 w-full bg-white/40" />
+
+                  )}
 </button>
 
-              ))}
+              );
+
+            })}
 </div>
-</div>
+
+          {/* Error */}
 
           {error && (
 <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -353,6 +444,8 @@ export default function MyRequestsPage() {
 
           )}
 
+          {/* Loading */}
+
           {loading ? (
 <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
 
@@ -360,6 +453,8 @@ export default function MyRequestsPage() {
 </div>
 
           ) : filteredRequests.length === 0 ? (
+
+            /* Empty State */
 <div className="rounded-2xl border border-slate-200 bg-white px-5 py-12 text-center">
 <Users className="mx-auto h-10 w-10 text-slate-300" />
 <h2 className="mt-3 font-semibold text-slate-800">
@@ -382,7 +477,7 @@ export default function MyRequestsPage() {
 
                 href="/"
 
-                className="mt-5 inline-flex rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+                className="mt-5 inline-flex rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:shadow-md"
 >
 
                 Find a Ride
@@ -390,20 +485,26 @@ export default function MyRequestsPage() {
 </div>
 
           ) : (
+
+            /* Request Cards */
 <div className="space-y-4">
 
               {filteredRequests.map((request) => {
 
-                const isPending = request.request_status === "pending";
+                const isPending =
 
-                const isApproved = request.request_status === "approved";
+                  request.request_status === "pending";
+
+                const isApproved =
+
+                  request.request_status === "approved";
 
                 return (
 <article
 
                     key={request.request_id}
 
-                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md sm:p-5"
 >
 <div className="flex flex-wrap items-start justify-between gap-3">
 <div>
@@ -438,13 +539,24 @@ export default function MyRequestsPage() {
                           request.request_status.slice(1)}
 </span>
 </div>
+
+                    {/* Ride Details */}
 <div className="my-4 rounded-xl bg-slate-50 p-3">
 <div className="flex items-start gap-2 text-sm text-slate-700">
 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
 <div>
-<p className="font-semibold">{request.ride_from}</p>
-<p className="my-1 text-xs text-slate-400">to</p>
-<p className="font-semibold">{request.ride_to}</p>
+<p className="font-semibold">
+
+                            {request.ride_from}
+</p>
+<p className="my-1 text-xs text-slate-400">
+
+                            to
+</p>
+<p className="font-semibold">
+
+                            {request.ride_to}
+</p>
 </div>
 </div>
 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-600">
@@ -472,6 +584,8 @@ export default function MyRequestsPage() {
 </span>
 </div>
 </div>
+
+                    {/* Driver Name */}
 <div className="border-t border-slate-100 pt-3">
 <p className="text-sm text-slate-600">
 
@@ -482,6 +596,8 @@ export default function MyRequestsPage() {
 </span>
 </p>
 </div>
+
+                    {/* Approved */}
 
                     {isApproved ? (
 <div className="mt-4 rounded-xl border border-green-100 bg-green-50 p-3">
@@ -500,7 +616,7 @@ export default function MyRequestsPage() {
 
                             href={`tel:${request.driver_phone}`}
 
-                            className="mb-2 flex items-center gap-2 text-sm text-slate-700"
+                            className="mb-2 flex items-center gap-2 text-sm text-slate-700 hover:text-blue-600"
 >
 <Phone size={15} />
 
@@ -514,7 +630,7 @@ export default function MyRequestsPage() {
 
                             href={`mailto:${request.driver_email}`}
 
-                            className="flex items-center gap-2 break-all text-sm text-slate-700"
+                            className="flex items-center gap-2 break-all text-sm text-slate-700 hover:text-blue-600"
 >
 <Mail size={15} />
 
