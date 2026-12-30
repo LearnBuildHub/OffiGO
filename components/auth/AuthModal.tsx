@@ -39,7 +39,7 @@ type AuthModalProps = {
   onSendOTP: (phone: string) => Promise<boolean>;
 
   onVerifyOTP: (phone: string, otp: string) => Promise<boolean>;
-
+  onVerifySignupOTP: (phone: string, otp: string) => Promise<boolean>;
   onSignup: (data: {
    fullName: string;
    company: string;
@@ -50,15 +50,11 @@ type AuthModalProps = {
 };
 
 export default function AuthModal({
-
-  onClose,
-
-  onSendOTP,
-
-  onVerifyOTP,
-
-  onSignup,
-
+ onClose,
+ onSendOTP,
+ onVerifyOTP,
+ onVerifySignupOTP,
+ onSignup,
 }: AuthModalProps) {
 
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -126,7 +122,30 @@ export default function AuthModal({
     }
 
   };
+const handleVerifySignupOTP = async () => {
 
+  if (!/^\d{6}$/.test(otp)) {
+
+    alert("Please enter a valid 6-digit OTP.");
+
+    return;
+
+  }
+
+  setLoading(true);
+
+  try {
+
+    await onVerifySignupOTP(phone, otp);
+
+  } finally {
+
+    setLoading(false);
+
+  }
+
+};
+ 
   const handleSignup = async () => {
 
   if (!fullName.trim() || !company.trim() || !email.trim()) {
@@ -308,23 +327,26 @@ export default function AuthModal({
 </div>
  
 
-          {mode === "signup" ? (
+      {mode === "signup" ? (
 <div className="auth-form">
+
+    {!otpSent ? (
+<>
 <div className="auth-field">
 <label>FULL NAME</label>
 <div className="auth-input-wrap">
 <UserRound size={17} />
 <input
 
-                    value={fullName}
+              value={fullName}
 
-                    onChange={(e) => setFullName(e.target.value)}
+              onChange={(e) => setFullName(e.target.value)}
 
-                    placeholder="Enter your full name"
+              placeholder="Enter your full name"
 
-                    autoComplete="name"
+              autoComplete="name"
 
-                  />
+            />
 </div>
 </div>
 <div className="auth-field">
@@ -333,15 +355,15 @@ export default function AuthModal({
 <Building2 size={17} />
 <input
 
-                    value={company}
+              value={company}
 
-                    onChange={(e) => setCompany(e.target.value)}
+              onChange={(e) => setCompany(e.target.value)}
 
-                    placeholder="e.g. Capgemini, Infosys"
+              placeholder="e.g. Capgemini, Infosys"
 
-                    autoComplete="organization"
+              autoComplete="organization"
 
-                  />
+            />
 </div>
 </div>
 <div className="auth-field">
@@ -350,17 +372,17 @@ export default function AuthModal({
 <Mail size={17} />
 <input
 
-                    type="email"
+              type="email"
 
-                    value={email}
+              value={email}
 
-                    onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => setEmail(e.target.value)}
 
-                    placeholder="name@company.com"
+              placeholder="name@company.com"
 
-                    autoComplete="email"
+              autoComplete="email"
 
-                  />
+            />
 </div>
 <small>Use your company email address.</small>
 </div>
@@ -371,37 +393,116 @@ export default function AuthModal({
 <span className="auth-country-code">+91</span>
 <input
 
-                    type="tel"
+              type="tel"
 
-                    maxLength={10}
+              maxLength={10}
 
-                    value={phone}
+              value={phone}
 
-                    onChange={(e) =>
+              onChange={(e) =>
 
-                      setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
+                setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
 
-                    }
+              }
 
-                    placeholder="10-digit mobile number"
+              placeholder="10-digit mobile number"
 
-                    autoComplete="tel-national"
+              autoComplete="tel-national"
 
-                  />
+            />
 </div>
 </div>
 <button
- type="button"
- disabled={loading}
- onClick={handleSignup}
- className="primary-btn auth-submit"
+
+          type="button"
+
+          disabled={loading}
+
+          onClick={handleSignup}
+
+          className="primary-btn auth-submit"
 >
- {loading ? "Sending OTP..." : "Continue to Verification"}
- {!loading && <ArrowRight size={17} />}
+
+          {loading ? "Sending OTP..." : "Continue to Verification"}
+
+          {!loading && <ArrowRight size={17} />}
 </button>
+</>
+
+    ) : (
+<>
+<div className="auth-otp-info">
+<div className="auth-otp-icon">
+<LockKeyhole size={21} />
+</div>
+<div>
+<strong>Verify your mobile number</strong>
+<span>OTP sent to +91 {phone}</span>
+</div>
+</div>
+<div className="auth-field">
+<label>ENTER 6-DIGIT OTP</label>
+<input
+
+            className="auth-otp-input"
+
+            type="tel"
+
+            maxLength={6}
+
+            value={otp}
+
+            onChange={(e) =>
+
+              setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+
+            }
+
+            placeholder="Enter OTP"
+
+            autoComplete="one-time-code"
+
+          />
+</div>
+<button
+
+          type="button"
+
+          disabled={loading}
+
+          onClick={handleVerifySignupOTP}
+
+          className="primary-btn auth-submit"
+>
+
+          {loading ? "Verifying..." : "Verify Mobile Number"}
+
+          {!loading && <ArrowRight size={17} />}
+</button>
+<button
+
+          type="button"
+
+          onClick={() => {
+
+            setOtpSent(false);
+
+            setOtp("");
+
+          }}
+
+          className="auth-change-number"
+>
+
+          Go back and edit details
+</button>
+</>
+
+    )}
 </div>
 
-          ) : (
+) : (
+ 
 <div className="auth-form">
 
               {!otpSent ? (
