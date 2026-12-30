@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import { useRouter } from "next/navigation";
-
+import AppHeader from "@/components/layout/AppHeader";
+ 
 import {
 
   ArrowRight,
@@ -350,128 +351,7 @@ export default function UserPageLayout({ children }: Props) {
 <>
 
       {/* Exact OffiGO homepage header */}
-<header className="topbar">
-<div className="nav-wrap">
-<a className="brand" href="/">
-<img
-
-              src="/offigo-logo.png"
-
-              alt="OffiGO"
-
-              style={{
-
-                height: "52px",
-
-                width: "auto",
-
-                objectFit: "contain",
-
-              }}
-
-            />
-</a>
-<nav className={menu ? "nav-links open" : "nav-links"}>
-<button onClick={() => goTo("/#how")}>How it works</button>
-<button onClick={() => goTo("/#rides")}>Explore rides</button>
-<button onClick={() => goTo("/#why")}>Why OffiGO</button>
-<button
-
-              onClick={() => {
-
-                window.location.href = "tel:+919140034860";
-
-              }}
->
-
-              Connect with Offigo
-</button>
-</nav>
-<div className="nav-actions">
-
-            {isLoggedIn ? (
-<div style={{ position: "relative" }}>
-<button
-
-                  className="login-btn"
-
-                  onClick={() => setProfileMenu(!profileMenu)}
->
-<UserRound size={18} />
-<span>{authDisplayName}</span>
-<ChevronDown size={15} />
-</button>
-
-                {profileMenu && (
-<div className="profile-dropdown">
-<button onClick={() => goTo("/user/my-profile")}>
-<UserRound size={17} /> My Profile
-</button>
-<button onClick={() => goTo("/user/my-rides")}>
-<CarFront size={17} /> My Rides
-</button>
-<button onClick={() => goTo("/user/ride-requests")}>
-<Users size={17} /> Ride Requests
-</button>
-<button onClick={() => goTo("/user/my-requests")}>
-<Users size={17} /> My Requests
-</button>
-<button
-
-                      onClick={async () => {
-
-                        const { error } = await supabase.auth.signOut();
-
-                        if (error) {
-
-                          notify(error.message);
-
-                          return;
-
-                        }
-
-                        setProfileMenu(false);
-
-                        notify("Logged out successfully!");
-
-                        router.push("/");
-
-                      }}
->
-<X size={17} /> Logout
-</button>
-</div>
-
-                )}
-</div>
-
-            ) : isInstalled ? (
-<button className="login-btn" onClick={() => setAuth(true)}>
-
-                Login / Signup
-</button>
-
-            ) : (
-<button className="nav-cta" onClick={handleInstallApp}>
-
-                Install App <ArrowRight size={17} />
-</button>
-
-            )}
-</div>
-<button
-
-            className="mobile-menu"
-
-            onClick={() => setMenu(!menu)}
-
-            aria-label="Toggle menu"
->
-
-            {menu ? <X /> : <Menu />}
-</button>
-</div>
-</header>
+<AppHeader />
 
       {/* Individual page content */}
 <main>{children}</main>
