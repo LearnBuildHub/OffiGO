@@ -126,6 +126,14 @@ export default function Home() {
 
   const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
 
+  // Ride publishing confirmation states
+
+  const [pendingRidePublish, setPendingRidePublish] = useState(false);
+
+  const [showRidePublishConfirmation, setShowRidePublishConfirmation] = useState(false);
+
+  const [isPublishingRide, setIsPublishingRide] = useState(false);
+
   const notify = (msg: string) => {
 
     setToast(msg);
@@ -234,9 +242,7 @@ export default function Home() {
 
   }, []);
 
-  // Open confirmation only when the user has completed authentication
-
-  // for a ride request. Normal login/signup will not trigger this.
+  // Show ride request confirmation after successful authentication.
 
   useEffect(() => {
 
@@ -247,6 +253,20 @@ export default function Home() {
     }
 
   }, [auth, isLoggedIn, pendingRideRequest]);
+
+  // Show ride publishing confirmation after successful authentication.
+
+  useEffect(() => {
+
+    if (!auth && isLoggedIn && pendingRidePublish) {
+
+      setShowRidePublishConfirmation(true);
+
+      setPendingRidePublish(false);
+
+    }
+
+  }, [auth, isLoggedIn, pendingRidePublish]);
 
   const handleInstallApp = async () => {
 
@@ -538,182 +558,215 @@ export default function Home() {
 
   };
 
-  const offerRide = async () => {
+  // Save ride only after the user confirms publishing.
 
-  if (!isLoggedIn) {
+  const publishRide = async () => {
 
-    notify("Please sign in before publishing a ride.");
+    if (isPublishingRide) return;
 
-    setAuth(true);
+    setIsPublishingRide(true);
 
-    return;
+    try {
 
-  }
+      const {
 
-  if (!driverName.trim()) {
+        data: { user },
 
-    notify("Please enter your name.");
+        error: userError,
 
-    return;
+      } = await supabase.auth.getUser();
 
-  }
+      if (userError || !user) {
 
-  if (!/^[0-9]{10}$/.test(driverPhone)) {
+        notify("Your session has expired. Please sign in again.");
 
-    notify("Please enter a valid 10-digit mobile number.");
+        setShowRidePublishConfirmation(false);
 
-    return;
+        setAuth(true);
 
-  }
+        return;
 
-  if (!company.trim()) {
+      }
 
-    notify("Please enter your company name.");
+      const ridePrice = Number(price);
 
-    return;
+      const { data: insertedRide, error } = await supabase
 
-  }
+        .from("rides")
 
-  if (!offerFrom.trim() || !offerTo.trim()) {
+        .insert({
 
-    notify("Please add pickup and destination.");
+          user_id: user.id,
 
-    return;
+          driver_name: driverName.trim(),
 
-  }
+          phone: driverPhone,
 
-  if (offerFrom.trim().toLowerCase() === offerTo.trim().toLowerCase()) {
+          company: company.trim(),
 
-    notify("Pickup and destination cannot be the same.");
+          from_location: offerFrom.trim(),
 
-    return;
+          to_location: offerTo.trim(),
 
-  }
+          ride_date: offerDate,
 
-  if (!offerDate) {
+          departure_time: offerTime,
 
-    notify("Please select a ride date.");
+          available_seats: mode === "Bike" ? 1 : seats,
 
-    return;
+          vehicle_type: mode,
 
-  }
+          price: ridePrice,
 
-  const ridePrice = Number(price);
+        })
 
-  if (!Number.isFinite(ridePrice) || ridePrice < 0) {
+        .select("id")
 
-    notify("Please enter a valid contribution amount.");
+        .single();
 
-    return;
+      if (error) {
 
-  }
+        console.error("Ride publish error:", error);
 
-  const {
+        notify(`Ride could not be published: ${error.message}`);
 
-    data: { user },
+        return;
 
-    error: userError,
+      }
 
-  } = await supabase.auth.getUser();
+      const newRide: Ride = {
 
-  if (userError || !user) {
+        id: insertedRide.id,
 
-    notify("Your session has expired. Please sign in again.");
+        name: driverName.trim(),
 
-    setAuth(true);
+        role: "Office commuter",
 
-    return;
+        from: offerFrom.trim(),
 
-  }
+        to: offerTo.trim(),
 
-  const { data: insertedRide, error } = await supabase
+        time: offerTime,
 
-    .from("rides")
+        date: offerDate,
 
-    .insert({
+        type: mode,
 
-      user_id: user.id,
+        seats: mode === "Bike" ? 1 : seats,
 
-      driver_name: driverName.trim(),
+        price: ridePrice,
 
-      phone: driverPhone,
+        company: company.trim(),
 
-      company: company.trim(),
+        rating: "New",
 
-      from_location: offerFrom.trim(),
+        initials: driverName.trim().slice(0, 2).toUpperCase(),
 
-      to_location: offerTo.trim(),
+        color: "teal",
 
-      ride_date: offerDate,
+      };
 
-      departure_time: offerTime,
+      setRides((prev) => [newRide, ...prev]);
 
-      available_seats: mode === "Bike" ? 1 : seats,
+      setShowRidePublishConfirmation(false);
 
-      vehicle_type: mode,
+      setTab("find");
 
-      price: ridePrice,
+      setSearch(false);
 
-    })
+      notify("Your ride has been published successfully!");
 
-    .select("id")
+      scrollTo("rides");
 
-    .single();
+    } catch (error) {
 
-  if (error) {
+      console.error("Unexpected ride publish error:", error);
 
-    console.error("Ride publish error:", error);
+      notify("Something went wrong. Please try again.");
 
-    notify(`Ride could not be published: ${error.message}`);
+    } finally {
 
-    return;
+      setIsPublishingRide(false);
 
-  }
-
-  const newRide: Ride = {
-
-    id: insertedRide.id,
-
-    name: driverName.trim(),
-
-    role: "Office commuter",
-
-    from: offerFrom.trim(),
-
-    to: offerTo.trim(),
-
-    time: offerTime,
-
-    date: offerDate,
-
-    type: mode,
-
-    seats: mode === "Bike" ? 1 : seats,
-
-    price: ridePrice,
-
-    company: company.trim(),
-
-    rating: "New",
-
-    initials: driverName.trim().slice(0, 2).toUpperCase(),
-
-    color: "teal",
+    }
 
   };
 
-  setRides((prev) => [newRide, ...prev]);
+  // Validate ride form and open authentication or confirmation.
 
-  setTab("find");
+  const offerRide = () => {
 
-  setSearch(false);
+    if (!driverName.trim()) {
 
-  notify("Your ride has been published successfully!");
+      notify("Please enter your name.");
 
-  scrollTo("rides");
+      return;
 
-};
- 
+    }
+
+    if (!/^[0-9]{10}$/.test(driverPhone)) {
+
+      notify("Please enter a valid 10-digit mobile number.");
+
+      return;
+
+    }
+
+    if (!company.trim()) {
+
+      notify("Please enter your company name.");
+
+      return;
+
+    }
+
+    if (!offerFrom.trim() || !offerTo.trim()) {
+
+      notify("Please add pickup and destination.");
+
+      return;
+
+    }
+
+    if (offerFrom.trim().toLowerCase() === offerTo.trim().toLowerCase()) {
+
+      notify("Pickup and destination cannot be the same.");
+
+      return;
+
+    }
+
+    if (!offerDate) {
+
+      notify("Please select a ride date.");
+
+      return;
+
+    }
+
+    const ridePrice = Number(price);
+
+    if (!Number.isFinite(ridePrice) || ridePrice < 0) {
+
+      notify("Please enter a valid contribution amount.");
+
+      return;
+
+    }
+
+    if (!isLoggedIn) {
+
+      setPendingRidePublish(true);
+
+      setAuth(true);
+
+      return;
+
+    }
+
+    setShowRidePublishConfirmation(true);
+
+  };
 
   // User clicks Request to Join on a selected ride.
 
@@ -739,110 +792,107 @@ export default function Home() {
 
   // User confirms the ride request.
 
- const confirmRideRequest = async () => {
+  const confirmRideRequest = async () => {
 
-  if (!pendingRideRequest || isSubmittingRequest) return;
+    if (!pendingRideRequest || isSubmittingRequest) return;
 
-  setIsSubmittingRequest(true);
+    setIsSubmittingRequest(true);
 
-  try {
+    try {
 
-    const {
+      const {
 
-      data: { user },
+        data: { user },
 
-      error: userError,
+        error: userError,
 
-    } = await supabase.auth.getUser();
+      } = await supabase.auth.getUser();
 
-    if (userError || !user) {
+      if (userError || !user) {
 
-      notify("Your session has expired. Please sign in again.");
+        notify("Your session has expired. Please sign in again.");
+
+        setShowRideConfirmation(false);
+
+        setPendingRideRequest(null);
+
+        setAuth(true);
+
+        return;
+
+      }
+
+      const passengerName =
+
+        user.user_metadata?.full_name ||
+
+        user.user_metadata?.name ||
+
+        user.email?.split("@")[0];
+
+      if (!passengerName) {
+
+        notify("Passenger name not found. Please update your profile.");
+
+        return;
+
+      }
+
+      const { error } = await supabase.from("ride_requests").insert({
+
+        ride_id: pendingRideRequest.id,
+
+        passenger_user_id: user.id,
+
+        passenger_name: passengerName,
+
+        passenger_phone: user.user_metadata?.phone || user.phone || "",
+
+      });
+
+      if (error) {
+
+        console.error("Ride request error:", error);
+
+        if (
+
+          error.code === "23505" ||
+
+          error.message.toLowerCase().includes("duplicate")
+
+        ) {
+
+          notify("You have already requested to join this ride.");
+
+        } else {
+
+          notify(`Could not send ride request: ${error.message}`);
+
+        }
+
+        return;
+
+      }
 
       setShowRideConfirmation(false);
 
       setPendingRideRequest(null);
 
-      setAuth(true);
+      notify("Your ride request has been sent successfully!");
 
-      return;
+    } catch (error) {
 
-    }
+      console.error("Unexpected ride request error:", error);
 
-    const passengerName =
+      notify("Something went wrong. Please try again.");
 
-      user.user_metadata?.full_name ||
+    } finally {
 
-      user.user_metadata?.name ||
-
-      user.email?.split("@")[0];
-
-    if (!passengerName) {
-
-      notify("Passenger name not found. Please update your profile.");
-
-      return;
+      setIsSubmittingRequest(false);
 
     }
 
-    const { error } = await supabase.from("ride_requests").insert({
-
-      ride_id: pendingRideRequest.id,
-
-      passenger_user_id: user.id,
-
-      passenger_name: passengerName,
-      passenger_phone:
-
-  user.user_metadata?.phone || user.phone || "",
- 
-
-    });
-
-    if (error) {
-
-      console.error("Ride request error:", error);
-
-      if (
-
-        error.code === "23505" ||
-
-        error.message.toLowerCase().includes("duplicate")
-
-      ) {
-
-        notify("You have already requested to join this ride.");
-
-      } else {
-
-        notify(`Could not send ride request: ${error.message}`);
-
-      }
-
-      return;
-
-    }
-
-    setShowRideConfirmation(false);
-
-    setPendingRideRequest(null);
-
-    notify("Your ride request has been sent successfully!");
-
-  } catch (error) {
-
-    console.error("Unexpected ride request error:", error);
-
-    notify("Something went wrong. Please try again.");
-
-  } finally {
-
-    setIsSubmittingRequest(false);
-
-  }
-
-};
- 
+  };
 
   const cancelRideRequest = () => {
 
@@ -851,6 +901,18 @@ export default function Home() {
     setPendingRideRequest(null);
 
     notify("Ride request cancelled.");
+
+  };
+
+  const cancelRidePublish = () => {
+
+    if (isPublishingRide) return;
+
+    setShowRidePublishConfirmation(false);
+
+    setPendingRidePublish(false);
+
+    notify("Ride publishing cancelled.");
 
   };
 
@@ -938,16 +1000,52 @@ export default function Home() {
 
                 {profileMenu && (
 <div className="profile-dropdown">
-<button onClick={() => notify("My Profile coming soon!")}>
+<button
+
+                      onClick={() => {
+
+                        setProfileMenu(false);
+
+                        window.location.href = "/my-profile";
+
+                      }}
+>
 <UserRound size={17} /> My Profile
 </button>
-<button onClick={() => notify("My Rides coming soon!")}>
+<button
+
+                      onClick={() => {
+
+                        setProfileMenu(false);
+
+                        window.location.href = "/my-rides";
+
+                      }}
+>
 <CarFront size={17} /> My Rides
 </button>
-<button onClick={() => notify("Earnings coming soon!")}>
-<Wallet size={17} /> Earnings
+<button
+
+                      onClick={() => {
+
+                        setProfileMenu(false);
+
+                        window.location.href = "/ride-requests";
+
+                      }}
+>
+<Users size={17} /> Ride Requests
 </button>
-<button onClick={() => notify("My Requests coming soon!")}>
+<button
+
+                      onClick={() => {
+
+                        setProfileMenu(false);
+
+                        window.location.href = "/my-requests";
+
+                      }}
+>
 <Users size={17} /> My Requests
 </button>
 <button
@@ -1385,7 +1483,7 @@ export default function Home() {
 </div>
 <button className="search-btn" onClick={offerRide}>
 
-                Publish demo ride <ArrowRight size={17} />
+                Publish ride <ArrowRight size={17} />
 </button>
 </div>
 
@@ -1684,13 +1782,11 @@ export default function Home() {
 
             setAuth(false);
 
-            // If user closes authentication without signing in,
-
-            // discard the ride they were trying to request.
-
             if (!isLoggedIn) {
 
               setPendingRideRequest(null);
+
+              setPendingRidePublish(false);
 
             }
 
@@ -1790,6 +1886,104 @@ export default function Home() {
               disabled={isSubmittingRequest}
 
               onClick={cancelRideRequest}
+>
+
+              No, cancel
+</button>
+</div>
+</div>
+
+      )}
+
+      {/* Confirm new ride before publishing */}
+
+      {showRidePublishConfirmation && (
+<div
+
+          className="modal-backdrop"
+
+          onClick={() => {
+
+            if (!isPublishingRide) cancelRidePublish();
+
+          }}
+>
+<div className="modal" onClick={(e) => e.stopPropagation()}>
+<button
+
+              className="modal-close"
+
+              disabled={isPublishingRide}
+
+              onClick={cancelRidePublish}
+>
+<X size={18} />
+</button>
+<div className="modal-kicker">CONFIRM RIDE DETAILS</div>
+<h2 style={{ marginBottom: "10px" }}>
+
+              Do you want to publish this ride?
+</h2>
+<p style={{ color: "var(--muted)", marginBottom: "20px" }}>
+
+              Please review your ride details before publishing.
+</p>
+<div className="ride-card-top modal-person">
+<div className="person-avatar teal">
+
+                {driverName.trim().slice(0, 2).toUpperCase()}
+</div>
+<div className="person-info">
+<b>{driverName}</b>
+<span>{company}</span>
+</div>
+</div>
+<div className="modal-route">
+<b>{offerFrom}</b>
+<MoveRight />
+<b>{offerTo}</b>
+</div>
+<div className="modal-facts">
+<span><CalendarDays /> {offerDate}</span>
+<span><Clock3 /> {offerTime}</span>
+<span>
+
+                {mode === "Car" ? <CarFront /> : <Bike />} {mode}
+</span>
+<span>
+<Users /> {mode === "Bike" ? 1 : seats} seats
+</span>
+<span><Wallet /> {money(Number(price))} / seat</span>
+</div>
+<div className="modal-note">
+<ShieldCheck size={18} />
+
+              Your contact details will not be visible to other users until a
+
+              ride request is approved.
+</div>
+<button
+
+              className="search-btn full"
+
+              disabled={isPublishingRide}
+
+              onClick={publishRide}
+>
+
+              {isPublishingRide ? "Publishing ride..." : "Yes, publish ride"}
+
+              {!isPublishingRide && <ArrowRight size={17} />}
+</button>
+<button
+
+              className="outline-btn full"
+
+              style={{ marginTop: "10px" }}
+
+              disabled={isPublishingRide}
+
+              onClick={cancelRidePublish}
 >
 
               No, cancel
