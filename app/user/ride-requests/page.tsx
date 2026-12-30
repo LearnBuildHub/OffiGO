@@ -1,8 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-
-import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
 
@@ -30,7 +28,11 @@ import {
 
 } from "lucide-react";
 
+import Link from "next/link";
+
 import { supabase } from "@/lib/supabase";
+
+import UserPageLayout from "@/app/user/UserPageLayout";
 
 type RideRequest = {
 
@@ -62,13 +64,17 @@ type RideRequest = {
 
 };
 
+type FilterTab = "All" | "Approved" | "Pending" | "Rejected";
+
 export default function RideRequestsPage() {
 
   const [requests, setRequests] = useState<RideRequest[]>([]);
 
+  const [activeTab, setActiveTab] = useState<FilterTab>("All");
+
   const [loading, setLoading] = useState(true);
 
-  const [processingId, setProcessingId] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const [error, setError] = useState("");
 
@@ -90,9 +96,9 @@ export default function RideRequestsPage() {
 
       if (userError || !user) {
 
-        setError("Please sign in to view your ride requests.");
-
         setRequests([]);
+
+        setError("Please sign in to view your ride requests.");
 
         return;
 
@@ -110,9 +116,17 @@ export default function RideRequestsPage() {
 
     } catch (err) {
 
-      console.error("Error loading ride requests:", err);
+      console.error("Load ride requests error:", err);
 
-      setError("Unable to load ride requests. Please try again.");
+      setError(
+
+        err instanceof Error
+
+          ? err.message
+
+          : "Unable to load ride requests. Please try again."
+
+      );
 
     } finally {
 
@@ -128,27 +142,63 @@ export default function RideRequestsPage() {
 
   }, [loadRequests]);
 
-  const handleDecision = async (
+  const counts = useMemo(
 
-    requestId: string,
+    () => ({
+
+      All: requests.length,
+
+      Approved: requests.filter((r) => r.request_status === "approved").length,
+
+      Pending: requests.filter((r) => r.request_status === "pending").length,
+
+      Rejected: requests.filter((r) => r.request_status === "rejected").length,
+
+    }),
+
+    [requests]
+
+  );
+
+  const filteredRequests = useMemo(() => {
+
+    if (activeTab === "All") return requests;
+
+    return requests.filter(
+
+      (request) =>
+
+        request.request_status === activeTab.toLowerCase()
+
+    );
+
+  }, [requests, activeTab]);
+
+  const updateRequest = async (
+
+    request: RideRequest,
 
     decision: "approved" | "rejected"
 
   ) => {
 
-    const confirmed = window.confirm(
+    const action = decision === "approved" ? "approve" : "reject";
 
-      decision === "approved"
+    if (
 
-        ? "Are you sure you want to approve this ride request?"
+      !window.confirm(
 
-        : "Are you sure you want to reject this ride request?"
+        `Are you sure you want to ${action} this ride request?`
 
-    );
+      )
 
-    if (!confirmed) return;
+    ) {
 
-    setProcessingId(requestId);
+      return;
+
+    }
+
+    setUpdatingId(request.request_id);
 
     setError("");
 
@@ -160,7 +210,7 @@ export default function RideRequestsPage() {
 
         {
 
-          p_request_id: requestId,
+          p_request_id: request.request_id,
 
           p_decision: decision,
 
@@ -174,7 +224,7 @@ export default function RideRequestsPage() {
 
         throw new Error(
 
-          "This request could not be updated. It may already have been processed."
+          "This request could not be updated. It may have already been processed."
 
         );
 
@@ -182,17 +232,23 @@ export default function RideRequestsPage() {
 
       await loadRequests();
 
-   } catch (err: any) {
- console.error("Error updating ride request:", err);
- setError(
-   err?.message ||
-   err?.details ||
-   err?.hint ||
-   "Unable to update the request. Please try again."
- );
-} finally {
+    } catch (err) {
 
-      setProcessingId(null);
+      console.error("Update request error:", err);
+
+      setError(
+
+        err instanceof Error
+
+          ? err.message
+
+          : "Unable to update the request. Please try again."
+
+      );
+
+    } finally {
+
+      setUpdatingId(null);
 
     }
 
@@ -202,15 +258,21 @@ export default function RideRequestsPage() {
 
     if (!value) return "Date unavailable";
 
-    return new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", {
+    return new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString(
 
-      day: "numeric",
+      "en-IN",
 
-      month: "short",
+      {
 
-      year: "numeric",
+        day: "numeric",
 
-    });
+        month: "short",
+
+        year: "numeric",
+
+      }
+
+    );
 
   };
 
@@ -236,76 +298,217 @@ export default function RideRequestsPage() {
 
   };
 
-  const pendingRequests = requests.filter(
+  const tabs: FilterTab[] = ["All", "Approved", "Pending", "Rejected"];
 
-    (request) => request.request_status === "pending"
+  return (
+<UserPageLayout>
+<section className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6">
+<div className="mx-auto max-w-4xl">
+<div className="mb-6">
+<Link
 
-  );
+              href="/"
 
-  const approvedRequests = requests.filter(
+              className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-blue-600"
+>
+<ArrowLeft size={16} />
 
-    (request) => request.request_status === "approved"
+              Back to OffiGO
+</Link>
+<div className="mt-5 flex items-center justify-between gap-3">
+<div>
+<p className="text-sm font-semibold text-blue-600">
 
-  );
+                  Manage your rides
+</p>
+<h1 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">
 
-  const rejectedRequests = requests.filter(
+                  Ride Requests
+</h1>
+<p className="mt-2 text-sm text-slate-500">
 
-    (request) => request.request_status === "rejected"
+                  Review and manage requests received for your rides.
+</p>
+</div>
+<button
 
-  );
+                onClick={loadRequests}
 
-  const renderRequest = (request: RideRequest) => {
+                disabled={loading}
 
-    const isPending = request.request_status === "pending";
+                title="Refresh requests"
 
-    const isApproved = request.request_status === "approved";
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+>
+<RefreshCw
 
-    const isProcessing = processingId === request.request_id;
+                  size={17}
 
-    return (
+                  className={loading ? "animate-spin" : ""}
+
+                />
+</button>
+</div>
+</div>
+<div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+
+            {tabs.map((tab) => (
 <div
 
-        key={request.request_id}
+                key={tab}
 
-        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+                className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4"
+>
+<p className="text-xs text-slate-500">{tab}</p>
+<p
+
+                  className={`mt-1 text-2xl font-bold ${
+
+                    tab === "Approved"
+
+                      ? "text-green-600"
+
+                      : tab === "Pending"
+
+                      ? "text-amber-600"
+
+                      : tab === "Rejected"
+
+                      ? "text-red-600"
+
+                      : "text-slate-900"
+
+                  }`}
+>
+
+                  {counts[tab]}
+</p>
+</div>
+
+            ))}
+</div>
+<div className="mb-5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
+<div className="grid grid-cols-4 gap-1">
+
+              {tabs.map((tab) => (
+<button
+
+                  key={tab}
+
+                  onClick={() => setActiveTab(tab)}
+
+                  className={`rounded-xl px-2 py-3 text-xs font-semibold transition sm:text-sm ${
+
+                    activeTab === tab
+
+                      ? "bg-blue-600 text-white shadow-sm"
+
+                      : "text-slate-600 hover:bg-slate-100"
+
+                  }`}
+>
+<span className="block">{tab}</span>
+<span
+
+                    className={`mt-0.5 block text-xs ${
+
+                      activeTab === tab ? "text-blue-100" : "text-slate-400"
+
+                    }`}
+>
+
+                    {counts[tab]}
+</span>
+</button>
+
+              ))}
+</div>
+</div>
+
+          {error && (
+<div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+
+              {error}
+</div>
+
+          )}
+
+          {loading ? (
+<div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+
+              Loading ride requests...
+</div>
+
+          ) : filteredRequests.length === 0 ? (
+<div className="rounded-2xl border border-slate-200 bg-white px-5 py-12 text-center">
+<Users className="mx-auto h-10 w-10 text-slate-300" />
+<h2 className="mt-3 font-semibold text-slate-800">
+
+                {activeTab === "All"
+
+                  ? "No ride requests yet"
+
+                  : `No ${activeTab.toLowerCase()} requests`}
+</h2>
+<p className="mt-1 text-sm text-slate-500">
+
+                {activeTab === "All"
+
+                  ? "Requests received for your rides will appear here."
+
+                  : `You don't have any ${activeTab.toLowerCase()} ride requests.`}
+</p>
+</div>
+
+          ) : (
+<div className="space-y-4">
+
+              {filteredRequests.map((request) => {
+
+                const isPending = request.request_status === "pending";
+
+                const isApproved = request.request_status === "approved";
+
+                const isUpdating = updatingId === request.request_id;
+
+                return (
+<article
+
+                    key={request.request_id}
+
+                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
 >
 <div className="flex flex-wrap items-start justify-between gap-3">
 <div>
-<h3 className="text-base font-bold text-slate-900">
+<h2 className="font-bold text-slate-900">
 
-              {request.passenger_name}
-</h3>
+                          {request.passenger_name}
+</h2>
 <p className="mt-1 text-xs text-slate-500">
 
-              Requested on{" "}
-
-              {request.requested_at
-
-                ? formatDate(request.requested_at.slice(0, 10))
-
-                : "Date unavailable"}
+                          Requested on {formatDate(request.requested_at)}
 </p>
 </div>
 <span
 
-            className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
 
-              isPending
+                          isPending
 
-                ? "bg-amber-50 text-amber-700"
+                            ? "bg-amber-50 text-amber-700"
 
-                : isApproved
+                            : isApproved
 
-                ? "bg-green-50 text-green-700"
+                            ? "bg-green-50 text-green-700"
 
-                : "bg-red-50 text-red-700"
+                            : "bg-red-50 text-red-700"
 
-            }`}
+                        }`}
 >
 
-            {request.request_status.charAt(0).toUpperCase() +
+                        {request.request_status.charAt(0).toUpperCase() +
 
-              request.request_status.slice(1)}
+                          request.request_status.slice(1)}
 </span>
 </div>
 <div className="my-4 rounded-xl bg-slate-50 p-3">
@@ -319,292 +522,153 @@ export default function RideRequestsPage() {
 </div>
 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-600">
 <span className="flex items-center gap-1.5">
-<CalendarDays className="h-4 w-4 text-slate-400" />
+<CalendarDays size={15} />
 
-              {formatDate(request.ride_date)}
+                          {formatDate(request.ride_date)}
 </span>
 <span className="flex items-center gap-1.5">
-<Clock3 className="h-4 w-4 text-slate-400" />
+<Clock3 size={15} />
 
-              {formatTime(request.departure_time)}
+                          {formatTime(request.departure_time)}
 </span>
 <span className="flex items-center gap-1.5">
-<Users className="h-4 w-4 text-slate-400" />
+<Users size={15} />
 
-              {request.seats_requested} seat
+                          {request.seats_requested} seat
 
-              {request.seats_requested > 1 ? "s" : ""}
+                          {request.seats_requested > 1 ? "s" : ""}
 </span>
 <span className="flex items-center gap-1.5">
-<CarFront className="h-4 w-4 text-slate-400" />
+<CarFront size={15} />
 
-              {request.vehicle_type}
+                          {request.vehicle_type}
 </span>
 </div>
 </div>
 
-        {isApproved ? (
+                    {isApproved ? (
 <div className="rounded-xl border border-green-100 bg-green-50 p-3">
 <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-green-800">
-<CheckCircle2 className="h-4 w-4" />
+<CheckCircle2 size={17} />
 
-              Request approved — passenger contact details
+                          Request approved — passenger contact details
 </p>
 
-            {request.passenger_phone && (
+                        {request.passenger_phone && (
 <a
 
-                href={`tel:${request.passenger_phone}`}
+                            href={`tel:${request.passenger_phone}`}
 
-                className="mb-2 flex items-center gap-2 text-sm text-slate-700"
+                            className="mb-2 flex items-center gap-2 text-sm text-slate-700"
 >
-<Phone className="h-4 w-4 text-green-700" />
+<Phone size={15} />
 
-                {request.passenger_phone}
+                            {request.passenger_phone}
 </a>
 
-            )}
+                        )}
 
-            {request.passenger_email && (
+                        {request.passenger_email && (
 <a
 
-                href={`mailto:${request.passenger_email}`}
+                            href={`mailto:${request.passenger_email}`}
 
-                className="flex items-center gap-2 break-all text-sm text-slate-700"
+                            className="flex items-center gap-2 break-all text-sm text-slate-700"
 >
-<Mail className="h-4 w-4 text-green-700" />
+<Mail size={15} />
 
-                {request.passenger_email}
+                            {request.passenger_email}
 </a>
 
-            )}
+                        )}
 
-            {!request.passenger_phone && !request.passenger_email && (
+                        {!request.passenger_phone &&
+
+                          !request.passenger_email && (
 <p className="text-xs text-slate-600">
 
-                Contact details are not available.
+                              Passenger contact details are not available.
 </p>
 
-            )}
+                          )}
 </div>
 
-        ) : isPending ? (
-<div>
-<p className="mb-3 text-xs text-slate-500">
+                    ) : isPending ? (
+<>
+<div className="mb-4 rounded-xl border border-amber-100 bg-amber-50 p-3">
+<p className="flex items-center gap-2 text-sm font-semibold text-amber-800">
+<Clock3 size={16} />
 
-              Passenger contact details will be visible after you approve this
-
-              request.
+                            Waiting for your decision
 </p>
-<div className="flex gap-3">
+<p className="mt-1 text-xs text-amber-700">
+
+                            Passenger contact details will be visible after
+
+                            approval.
+</p>
+</div>
+<div className="grid grid-cols-2 gap-3">
 <button
 
-                type="button"
+                            onClick={() =>
 
-                disabled={isProcessing}
+                              updateRequest(request, "approved")
 
-                onClick={() =>
+                            }
 
-                  handleDecision(request.request_id, "approved")
+                            disabled={isUpdating}
 
-                }
-
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="flex items-center justify-center gap-2 rounded-xl bg-green-600 px-3 py-3 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
 >
-<CheckCircle2 className="h-4 w-4" />
+<CheckCircle2 size={16} />
 
-                {isProcessing ? "Please wait..." : "Approve"}
+                            {isUpdating ? "Updating..." : "Approve"}
 </button>
 <button
 
-                type="button"
+                            onClick={() =>
 
-                disabled={isProcessing}
+                              updateRequest(request, "rejected")
 
-                onClick={() =>
+                            }
 
-                  handleDecision(request.request_id, "rejected")
+                            disabled={isUpdating}
 
-                }
-
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 py-3 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
 >
-<XCircle className="h-4 w-4" />
+<XCircle size={16} />
 
-                Reject
+                            Reject
 </button>
 </div>
-</div>
+</>
 
-        ) : (
-<p className="text-xs text-slate-500">
+                    ) : (
+<div className="rounded-xl border border-red-100 bg-red-50 p-3">
+<p className="flex items-center gap-2 text-sm font-semibold text-red-700">
+<XCircle size={16} />
 
-            This request has been rejected. Contact details are not shared.
+                          Request rejected
 </p>
+<p className="mt-1 text-xs text-red-600">
 
-        )}
-</div>
-
-    );
-
-  };
-
-  return (
-<main className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6">
-<div className="mx-auto max-w-3xl">
-<Link
-
-          href="/"
-
-          className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition hover:text-blue-600"
->
-<ArrowLeft className="h-4 w-4" />
-
-          Back to OffiGO
-</Link>
-<div className="mb-6 flex items-center justify-between gap-3">
-<div>
-<p className="text-sm font-semibold text-blue-600">
-
-              Manage your rides
-</p>
-<h1 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">
-
-              Ride Requests
-</h1>
-<p className="mt-2 text-sm text-slate-500">
-
-              Review and manage requests received for your rides.
+                          Passenger contact details are not shared.
 </p>
 </div>
-<button
 
-            type="button"
+                    )}
+</article>
 
-            onClick={loadRequests}
+                );
 
-            disabled={loading}
-
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-50"
-
-            title="Refresh requests"
->
-<RefreshCw
-
-              className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
-
-            />
-</button>
-</div>
-<div className="mb-6 grid grid-cols-3 gap-3">
-<div className="rounded-xl border border-slate-200 bg-white p-3">
-<p className="text-xs text-slate-500">Pending</p>
-<p className="mt-1 text-2xl font-bold text-amber-600">
-
-              {pendingRequests.length}
-</p>
-</div>
-<div className="rounded-xl border border-slate-200 bg-white p-3">
-<p className="text-xs text-slate-500">Approved</p>
-<p className="mt-1 text-2xl font-bold text-green-600">
-
-              {approvedRequests.length}
-</p>
-</div>
-<div className="rounded-xl border border-slate-200 bg-white p-3">
-<p className="text-xs text-slate-500">Rejected</p>
-<p className="mt-1 text-2xl font-bold text-red-600">
-
-              {rejectedRequests.length}
-</p>
-</div>
+              })}
 </div>
 
-        {error && (
-<div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-
-            {error}
-</div>
-
-        )}
-
-        {loading ? (
-<div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-
-            Loading ride requests...
-</div>
-
-        ) : requests.length === 0 ? (
-<div className="rounded-2xl border border-slate-200 bg-white px-5 py-12 text-center">
-<Users className="mx-auto h-10 w-10 text-slate-300" />
-<h2 className="mt-3 font-semibold text-slate-800">
-
-              No ride requests yet
-</h2>
-<p className="mt-1 text-sm text-slate-500">
-
-              Requests received for your offered rides will appear here.
-</p>
-<Link
-
-              href="/"
-
-              className="mt-5 inline-flex rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
->
-
-              Explore OffiGO
-</Link>
-</div>
-
-        ) : (
-<div className="space-y-4">
-
-            {pendingRequests.length > 0 && (
-<section>
-<h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">
-
-                  New requests ({pendingRequests.length})
-</h2>
-<div className="space-y-3">
-
-                  {pendingRequests.map(renderRequest)}
+          )}
 </div>
 </section>
-
-            )}
-
-            {approvedRequests.length > 0 && (
-<section>
-<h2 className="mb-3 mt-6 text-sm font-bold uppercase tracking-wide text-slate-500">
-
-                  Approved ({approvedRequests.length})
-</h2>
-<div className="space-y-3">
-
-                  {approvedRequests.map(renderRequest)}
-</div>
-</section>
-
-            )}
-
-            {rejectedRequests.length > 0 && (
-<section>
-<h2 className="mb-3 mt-6 text-sm font-bold uppercase tracking-wide text-slate-500">
-
-                  Rejected ({rejectedRequests.length})
-</h2>
-<div className="space-y-3">
-
-                  {rejectedRequests.map(renderRequest)}
-</div>
-</section>
-
-            )}
-</div>
-
-        )}
-</div>
-</main>
+</UserPageLayout>
 
   );
 
