@@ -540,75 +540,99 @@ export default function Home() {
 
   const offerRide = async () => {
 
-    if (!isLoggedIn) {
+  if (!isLoggedIn) {
 
-      notify("Please sign in before publishing a ride.");
+    notify("Please sign in before publishing a ride.");
 
-      setAuth(true);
+    setAuth(true);
 
-      return;
+    return;
 
-    }
+  }
 
-    if (!driverName.trim()) {
+  if (!driverName.trim()) {
 
-      notify("Please enter your name.");
+    notify("Please enter your name.");
 
-      return;
+    return;
 
-    }
+  }
 
-    if (!/^[0-9]{10}$/.test(driverPhone)) {
+  if (!/^[0-9]{10}$/.test(driverPhone)) {
 
-      notify("Please enter a valid 10-digit mobile number.");
+    notify("Please enter a valid 10-digit mobile number.");
 
-      return;
+    return;
 
-    }
+  }
 
-    if (!company.trim()) {
+  if (!company.trim()) {
 
-      notify("Please enter your company name.");
+    notify("Please enter your company name.");
 
-      return;
+    return;
 
-    }
+  }
 
-    if (!offerFrom.trim() || !offerTo.trim()) {
+  if (!offerFrom.trim() || !offerTo.trim()) {
 
-      notify("Please add pickup and destination.");
+    notify("Please add pickup and destination.");
 
-      return;
+    return;
 
-    }
+  }
 
-    if (offerFrom.trim().toLowerCase() === offerTo.trim().toLowerCase()) {
+  if (offerFrom.trim().toLowerCase() === offerTo.trim().toLowerCase()) {
 
-      notify("Pickup and destination cannot be the same.");
+    notify("Pickup and destination cannot be the same.");
 
-      return;
+    return;
 
-    }
+  }
 
-    if (!offerDate) {
+  if (!offerDate) {
 
-      notify("Please select a ride date.");
+    notify("Please select a ride date.");
 
-      return;
+    return;
 
-    }
+  }
 
-    const ridePrice = Number(price);
+  const ridePrice = Number(price);
 
-    if (!Number.isFinite(ridePrice) || ridePrice < 0) {
+  if (!Number.isFinite(ridePrice) || ridePrice < 0) {
 
-      notify("Please enter a valid contribution amount.");
+    notify("Please enter a valid contribution amount.");
 
-      return;
+    return;
 
-    }
+  }
 
-    const { error } = await supabase.from("rides").insert({
+  const {
+
+    data: { user },
+
+    error: userError,
+
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+
+    notify("Your session has expired. Please sign in again.");
+
+    setAuth(true);
+
+    return;
+
+  }
+
+  const { data: insertedRide, error } = await supabase
+
+    .from("rides")
+
+    .insert({
+
+      user_id: user.id,
 
       driver_name: driverName.trim(),
 
@@ -630,61 +654,66 @@ export default function Home() {
 
       price: ridePrice,
 
-    });
+    })
 
-    if (error) {
+    .select("id")
 
-      console.error("Ride publish error:", error);
+    .single();
 
-      notify("Ride could not be published. Please try again.");
+  if (error) {
 
-      return;
+    console.error("Ride publish error:", error);
 
-    }
+    notify(`Ride could not be published: ${error.message}`);
 
-    const newRide: Ride = {
+    return;
 
-      id: Date.now(),
+  }
 
-      name: driverName.trim(),
+  const newRide: Ride = {
 
-      role: "Office commuter",
+    id: insertedRide.id,
 
-      from: offerFrom.trim(),
+    name: driverName.trim(),
 
-      to: offerTo.trim(),
+    role: "Office commuter",
 
-      time: offerTime,
+    from: offerFrom.trim(),
 
-      date: offerDate,
+    to: offerTo.trim(),
 
-      type: mode,
+    time: offerTime,
 
-      seats: mode === "Bike" ? 1 : seats,
+    date: offerDate,
 
-      price: ridePrice,
+    type: mode,
 
-      company: company.trim(),
+    seats: mode === "Bike" ? 1 : seats,
 
-      rating: "New",
+    price: ridePrice,
 
-      initials: driverName.trim().slice(0, 2).toUpperCase(),
+    company: company.trim(),
 
-      color: "teal",
+    rating: "New",
 
-    };
+    initials: driverName.trim().slice(0, 2).toUpperCase(),
 
-    setRides((prev) => [newRide, ...prev]);
-
-    setTab("find");
-
-    setSearch(false);
-
-    notify("Your ride has been published successfully!");
-
-    scrollTo("rides");
+    color: "teal",
 
   };
+
+  setRides((prev) => [newRide, ...prev]);
+
+  setTab("find");
+
+  setSearch(false);
+
+  notify("Your ride has been published successfully!");
+
+  scrollTo("rides");
+
+};
+ 
 
   // User clicks Request to Join on a selected ride.
 
