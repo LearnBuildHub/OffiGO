@@ -763,6 +763,10 @@ export default function Home() {
       passenger_user_id: user.id,
 
       passenger_name: passengerName,
+      passenger_phone:
+
+  user.user_metadata?.phone || user.phone || "",
+ 
 
     });
 
