@@ -34,8 +34,6 @@ import {
 
   EyeOff,
 
-  KeyRound,
-
   CheckCircle2,
 
 } from "lucide-react";
@@ -462,10 +460,7 @@ export default function AuthModal({
 </span>
 </div>
 </div>
-<p>
-
-                Your daily corporate commute starts here!
-</p>
+<p>Your daily corporate commute starts here!</p>
 <button
 
                 type="button"
@@ -551,11 +546,7 @@ export default function AuthModal({
 
                     onChange={(e) =>
 
-                      setPhone(
-
-                        e.target.value.replace(/\D/g, "").slice(0, 10)
-
-                      )
+                      setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
 
                     }
 
