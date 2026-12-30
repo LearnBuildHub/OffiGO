@@ -182,21 +182,15 @@ export default function RideRequestsPage() {
 
       await loadRequests();
 
-    } catch (err) {
-
-      console.error("Error updating ride request:", err);
-
-      setError(
-
-        err instanceof Error
-
-          ? err.message
-
-          : "Unable to update the request. Please try again."
-
-      );
-
-    } finally {
+   } catch (err: any) {
+ console.error("Error updating ride request:", err);
+ setError(
+   err?.message ||
+   err?.details ||
+   err?.hint ||
+   "Unable to update the request. Please try again."
+ );
+} finally {
 
       setProcessingId(null);
 
