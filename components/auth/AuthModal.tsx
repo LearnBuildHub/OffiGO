@@ -188,46 +188,83 @@ export default function AuthModal({
 <button type="button" onClick={onClose} className="modal-close auth-modal-close" aria-label="Close">
 <X size={18} />
 </button>
-<div className="auth-modal-header">
-<div className="auth-brand">
-<img
-   src="/offigo-logo.png"
-   alt="OffiGO - Same Office. Same Route."
-   className="auth-brand-image"
- />
-</div>
-<div className="auth-header-copy">
-<span className="auth-eyebrow">
-<Sparkles size={12} />
+<div className="auth-modal-header auth-modal-header-centered">
+<button
 
-              YOUR WORKPLACE COMMUNITY
+    type="button"
+
+    onClick={onClose}
+
+    className="modal-close auth-modal-close"
+
+    aria-label="Close"
+>
+<X size={18} />
+</button>
+<div className="auth-brand auth-brand-centered">
+<img
+
+      src="/offigo-logo.png"
+
+      alt="OffiGO"
+
+      className="auth-brand-image"
+
+    />
+</div>
+<p className="auth-tagline">
+
+    YOUR DAILY CORPORATE COMMUTE NETWORK
+</p>
+<div className="auth-feature-row">
+<div className="auth-feature">
+<CarFront size={21} />
+<span>Carpool</span>
+</div>
+<span className="auth-feature-divider" />
+<div className="auth-feature">
+<Bike size={21} />
+<span>Bikepool</span>
+</div>
+<span className="auth-feature-divider" />
+<div className="auth-feature">
+<ShieldCheck size={21} />
+<span>Safe & Verified</span>
+</div>
+</div>
+<div className="auth-header-copy auth-header-copy-centered">
+<span className="auth-eyebrow">
+<Sparkles size={14} />
+
+      YOUR WORKPLACE COMMUNITY
 </span>
 <h2 id="auth-modal-title">
 
-              {mode === "signin"
+      {mode === "signin"
 
-                ? otpSent
+        ? otpSent
 
-                  ? "Verify your number"
+          ? "Verify your number"
 
-                  : "Welcome back!"
+          : "Welcome back!"
 
-                : "Join your community"}
+        : "Join your community"}
 </h2>
 <p>
 
-              {mode === "signin"
+      {mode === "signin"
 
-                ? otpSent
+        ? otpSent
 
-                  ? `Enter the OTP sent to +91 ${phone}`
+          ? `Enter the OTP sent to +91 ${phone}`
 
-                  : "Sign in and connect with colleagues on your daily commute."
+          : "Sign in and connect with colleagues on your daily commute."
 
-                : "A smarter commute starts with people from your workplace."}
+        : "A smarter commute starts with people from your workplace."}
 </p>
 </div>
 </div>
+ 
 <div className="auth-modal-body">
 <div className="auth-tabs">
 <button
