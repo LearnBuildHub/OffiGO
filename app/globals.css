@@ -1158,3 +1158,151 @@ body{
 
 }
  
+/* OffiGO Auth Modal - Centered Branding */
+
+.auth-modal-header-centered {
+
+  position: relative;
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+
+  text-align: center;
+
+  padding: 34px 24px 30px;
+
+}
+
+.auth-brand-centered {
+
+  display: flex;
+
+  justify-content: center;
+
+  width: 100%;
+
+}
+
+.auth-brand-centered .auth-brand-image {
+
+  width: 190px;
+
+  height: auto;
+
+  object-fit: contain;
+
+}
+
+.auth-tagline {
+
+  margin-top: 10px;
+
+  color: #b9e9f5;
+
+  font-size: 11px;
+
+  font-weight: 800;
+
+  letter-spacing: 2px;
+
+  text-align: center;
+
+}
+
+.auth-feature-row {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: 20px;
+
+  margin: 22px 0 25px;
+
+}
+
+.auth-feature {
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+
+  gap: 6px;
+
+  color: #55e5df;
+
+  font-size: 11px;
+
+  font-weight: 700;
+
+}
+
+.auth-feature span {
+
+  color: #d6e8f5;
+
+}
+
+.auth-feature-divider {
+
+  height: 32px;
+
+  width: 1px;
+
+  background: rgba(91, 220, 230, 0.35);
+
+}
+
+.auth-header-copy-centered {
+
+  width: 100%;
+
+  text-align: center;
+
+}
+
+.auth-header-copy-centered .auth-eyebrow {
+
+  justify-content: center;
+
+}
+
+.auth-header-copy-centered p {
+
+  max-width: 390px;
+
+  margin-left: auto;
+
+  margin-right: auto;
+
+}
+
+@media (max-width: 480px) {
+
+  .auth-modal-header-centered {
+
+    padding: 30px 18px 25px;
+
+  }
+
+  .auth-brand-centered .auth-brand-image {
+
+    width: 165px;
+
+  }
+
+  .auth-feature-row {
+
+    gap: 14px;
+
+  }
+
+}
+ 
