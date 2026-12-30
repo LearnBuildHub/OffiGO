@@ -1,685 +1,708 @@
- "use client";
+"use client";
+
 import { useEffect, useMemo, useState } from "react";
+
 import { supabase } from "@/lib/supabase";
+
 import AuthModal from "@/components/auth/AuthModal";
+
 import {
+
   ArrowRight, ArrowUpRight, Bike, BriefcaseBusiness, CalendarDays, CarFront, Check,
+
   ChevronDown, Clock3, Compass, MapPin, Menu, ShieldCheck, Sparkles, Users, Wallet,
+
   X, Zap, Navigation, Search, Plus, Minus, CircleHelp, Building2, Star, Route, UserRound,
+
   BadgeCheck, MoveRight, Smartphone, Leaf, ChevronRight
+
 } from "lucide-react";
 
-type Ride = { id:string | number; name:string; role:string; from:string; to:string; time:string; date:string; type:"Car"|"Bike"; seats:number; price:number; company:string; rating:string; initials:string; color:string };
-const initialRides: Ride[] = [
- {id:1,name:"Aarav Mehta",role:"Senior Software Engineer",from:"Wakad",to:"Hinjewadi Phase 3",time:"08:35 AM",date:"Today",type:"Car",seats:2,price:45,company:"Infosys",rating:"4.9",initials:"AM",color:"blue"},
- {id:2,name:"Priya Nair",role:"Product Designer",from:"Baner",to:"Hinjewadi Phase 1",time:"09:00 AM",date:"Today",type:"Car",seats:1,price:55,company:"TCS",rating:"5.0",initials:"PN",color:"teal"},
- {id:3,name:"Rohan Kulkarni",role:"QA Engineer",from:"Tathawade",to:"Hinjewadi Phase 2",time:"08:50 AM",date:"Today",type:"Bike",seats:1,price:20,company:"Capgemini",rating:"4.8",initials:"RK",color:"orange"},
- {id:4,name:"Sneha Shah",role:"Business Analyst",from:"Pimple Saudagar",to:"Hinjewadi Phase 3",time:"09:10 AM",date:"Today",type:"Car",seats:3,price:50,company:"Wipro",rating:"4.9",initials:"SS",color:"purple"}
-];
-const money = (n:number) => `₹${n}`;
+type Ride = {
+
+  id: string | number;
+
+  name: string;
+
+  role: string;
+
+  from: string;
+
+  to: string;
+
+  time: string;
+
+  date: string;
+
+  type: "Car" | "Bike";
+
+  seats: number;
+
+  price: number;
+
+  company: string;
+
+  rating: string;
+
+  initials: string;
+
+  color: string;
+
+};
+
+const money = (n: number) => `₹${n}`;
+
 export default function Home() {
- const [tab,setTab] = useState<"find"|"offer">("find");
- const [mode,setMode] = useState<"Car"|"Bike">("Car");
- const [from,setFrom] = useState("Wakad");
- const [to,setTo] = useState("Hinjewadi");
- const [when,setWhen] = useState("Today");
- const [kind,setKind] = useState("One way");
- const [search,setSearch] = useState(false);
- const [rides,setRides] = useState<Ride[]>([]);
- const [selected,setSelected] = useState<Ride|null>(null);
- const [toast,setToast] = useState("");
- const [menu,setMenu] = useState(false);
- const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
-const [isInstalled, setIsInstalled] = useState(false);
-const [isAppLoading, setIsAppLoading] = useState(true);
- 
-useEffect(() => {
+  const [tab, setTab] = useState<"find" | "offer">("find");
 
-  const checkInstalled = () => {
+  const [mode, setMode] = useState<"Car" | "Bike">("Car");
 
-    const isIOSStandalone =
+  const [from, setFrom] = useState("Wakad");
 
-      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  const [to, setTo] = useState("Hinjewadi");
 
-    const isDisplayStandalone =
+  const [when, setWhen] = useState("Today");
 
-      window.matchMedia("(display-mode: standalone)").matches;
+  const [kind, setKind] = useState("One way");
 
-    const isFullscreen =
+  const [search, setSearch] = useState(false);
 
-      window.matchMedia("(display-mode: fullscreen)").matches;
+  const [rides, setRides] = useState<Ride[]>([]);
 
-    setIsInstalled(
+  const [selected, setSelected] = useState<Ride | null>(null);
 
-      isIOSStandalone || isDisplayStandalone || isFullscreen
+  const [toast, setToast] = useState("");
 
-    );
+  const [menu, setMenu] = useState(false);
 
-  };
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
-  checkInstalled();
+  const [isInstalled, setIsInstalled] = useState(false);
 
-  const standaloneQuery = window.matchMedia("(display-mode: standalone)");
+  const [isAppLoading, setIsAppLoading] = useState(true);
 
-  standaloneQuery.addEventListener("change", checkInstalled);
+  const [showAll, setShowAll] = useState(false);
 
-  const handleBeforeInstall = (e: Event) => {
+  const [offerFrom, setOfferFrom] = useState("Wakad");
 
-    e.preventDefault();
+  const [driverName, setDriverName] = useState("");
 
-    setDeferredPrompt(e);
+  const [driverPhone, setDriverPhone] = useState("");
 
-  };
+  const [company, setCompany] = useState("");
 
-  const handleInstalled = () => {
+  const [offerTo, setOfferTo] = useState("Hinjewadi Phase 3");
 
-    setIsInstalled(true);
+  const [offerTime, setOfferTime] = useState("08:45");
 
-    setDeferredPrompt(null);
+  const [offerDate, setOfferDate] = useState(
 
-  };
+    new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
 
-  window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+      .toISOString()
 
-  window.addEventListener("appinstalled", handleInstalled);
-
-  return () => {
-
-    standaloneQuery.removeEventListener("change", checkInstalled);
-
-    window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
-
-    window.removeEventListener("appinstalled", handleInstalled);
-
-  };
-
-}, []);
- 
-useEffect(() => {
-
-  supabase.auth.getSession().then(({ data: { session } }) => {
-
-    setIsLoggedIn(!!session);
-    setAuthDisplayName(
-
-  session?.user?.user_metadata?.full_name ||
-
-  session?.user?.phone ||
-
-  "My Account"
-
-);
- 
-  });
-
-  const {
-
-    data: { subscription }
-
-  } = supabase.auth.onAuthStateChange((_event, session) => {
-
-    setIsLoggedIn(!!session);
-    setAuthDisplayName(
-
-  session?.user?.user_metadata?.full_name ||
-
-  session?.user?.phone ||
-
-  "My Account"
-
-);
- 
-  });
-
-  return () => subscription.unsubscribe();
-
-}, []);
- 
-const handleInstallApp = async () => {
-
-  if (deferredPrompt) {
-
-    await (deferredPrompt as any).prompt();
-
-    await (deferredPrompt as any).userChoice;
-
-    setDeferredPrompt(null);
-
-  } else {
-
-    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-
-    notify(
-
-      isIOS
-
-        ? "Tap Share and select Add to Home Screen."
-
-        : "Use your browser menu to install OffiGO."
-
-    );
-
-  }
-
-};
- 
- const [showAll,setShowAll] = useState(false);
- const [offerFrom,setOfferFrom] = useState("Wakad");
- const [driverName, setDriverName] = useState("");
- const [driverPhone, setDriverPhone] = useState("");
- const [company, setCompany] = useState("");
- const [offerTo,setOfferTo] = useState("Hinjewadi Phase 3");
- const [offerTime,setOfferTime] = useState("08:45");
- const [offerDate, setOfferDate] = useState(
- new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-   .toISOString().slice(0, 10)
-);
- const [seats,setSeats] = useState(2);
- const [price,setPrice] = useState("45");
- const [auth,setAuth] = useState(false);
- const [signupDetails, setSignupDetails] = useState<{
-
-  fullName: string;
-
-  company: string;
-
-  email: string;
-
-  phone: string;
-
-} | null>(null);
- 
- const [profileMenu, setProfileMenu] = useState(false);
- const [authDisplayName, setAuthDisplayName] = useState("My Account");
- const [isLoggedIn, setIsLoggedIn] = useState(false);
- const [authPhone, setAuthPhone] = useState("");
- const [otp, setOtp] = useState("");
- const [otpSent, setOtpSent] = useState(false);
- const sendOTP = async (phone: string) => {
-
-  if (!/^[6-9]\d{9}$/.test(phone)) {
-
-    notify("Please enter a valid 10-digit mobile number.");
-
-    return false;
-
-  }
-
-  const { error } = await supabase.auth.signInWithOtp({
-
-    phone: `+91${phone}`,
-
-    options: {
-
-      shouldCreateUser: false,
-
-    },
-
-  });
-
-  if (error) {
-
-    notify(error.message);
-
-    return false;
-
-  }
-
-  setAuthPhone(phone);
-
-  notify("OTP sent successfully!");
-
-  return true;
-
-};
-const startSignup = async (data: {
-
-  fullName: string;
-
-  company: string;
-
-  email: string;
-
-  phone: string;
-
-}) => {
-
-  const formattedPhone = `+91${data.phone}`;
-
-  const { data: availability, error: checkError } = await supabase.rpc(
-
-    "check_offigo_signup_availability",
-
-    {
-
-      p_phone: formattedPhone,
-
-      p_email: data.email,
-
-    }
+      .slice(0, 10)
 
   );
 
-  if (checkError) {
+  const [seats, setSeats] = useState(2);
 
-    notify("Unable to verify details. Please try again.");
+  const [price, setPrice] = useState("45");
 
-    return false;
+  const [auth, setAuth] = useState(false);
 
-  }
+  const [profileMenu, setProfileMenu] = useState(false);
 
-  const result = availability?.[0];
+  const [authDisplayName, setAuthDisplayName] = useState("My Account");
 
-  if (result?.phone_taken) {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
-    notify("This mobile number is already registered. Please Sign In.");
+  const notify = (msg: string) => {
 
-    return false;
+    setToast(msg);
 
-  }
+    window.setTimeout(() => setToast(""), 2800);
 
-  if (result?.email_taken) {
+  };
 
-    notify("This work email is already registered. Please use another email.");
+  useEffect(() => {
 
-    return false;
+    const checkInstalled = () => {
 
-  }
+      const isIOSStandalone =
 
-  const { error } = await supabase.auth.signInWithOtp({
+        (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
-    phone: formattedPhone,
+      const isDisplayStandalone =
 
-    options: {
+        window.matchMedia("(display-mode: standalone)").matches;
 
-      shouldCreateUser: true,
+      const isFullscreen =
 
-      data: {
+        window.matchMedia("(display-mode: fullscreen)").matches;
 
-        full_name: data.fullName,
+      setIsInstalled(isIOSStandalone || isDisplayStandalone || isFullscreen);
 
-        company_name: data.company,
+    };
 
-        work_email: data.email,
+    checkInstalled();
 
-      },
+    const standaloneQuery = window.matchMedia("(display-mode: standalone)");
 
-    },
+    standaloneQuery.addEventListener("change", checkInstalled);
 
-  });
+    const handleBeforeInstall = (e: Event) => {
 
-  if (error) {
+      e.preventDefault();
 
-    notify(error.message);
+      setDeferredPrompt(e);
 
-    return false;
+    };
 
-  }
+    const handleInstalled = () => {
 
-  setSignupDetails(data);
+      setIsInstalled(true);
 
-  notify("Signup OTP sent successfully!");
+      setDeferredPrompt(null);
 
-  return true;
+    };
 
-};
- 
-const verifyOTP = async (phone: string, token: string) => {
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
 
-  if (!/^\d{6}$/.test(token)) {
+    window.addEventListener("appinstalled", handleInstalled);
 
-    notify("Please enter a valid 6-digit OTP.");
+    return () => {
 
-    return false;
+      standaloneQuery.removeEventListener("change", checkInstalled);
 
-  }
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
 
-  const { error } = await supabase.auth.verifyOtp({
+      window.removeEventListener("appinstalled", handleInstalled);
 
-    phone: `+91${phone}`,
+    };
 
-    token,
+  }, []);
 
-    type: "sms",
+  useEffect(() => {
 
-  });
+    supabase.auth.getSession().then(({ data: { session } }) => {
 
-  if (error) {
+      setIsLoggedIn(!!session);
 
-    notify(error.message);
+      setAuthDisplayName(
 
-    return false;
+        session?.user?.user_metadata?.full_name ||
 
-  }
+          session?.user?.email ||
 
-  setAuth(false);
+          "My Account"
 
-  setAuthPhone("");
-
-  setOtp("");
-
-  setOtpSent(false);
-
-  notify("Login successful!");
-
-  return true;
-
-};
- 
- const verifySignupOTP = async (phone: string, token: string) => {
-
-  if (!signupDetails || signupDetails.phone !== phone) {
-
-    notify("Signup details not found. Please start again.");
-
-    return false;
-
-  }
-
-  const { data, error } = await supabase.auth.verifyOtp({
-
-    phone: `+91${phone}`,
-
-    token,
-
-    type: "sms",
-
-  });
-
-  if (error || !data.user) {
-
-    notify(error?.message || "OTP verification failed.");
-
-    return false;
-
-  }
-
-  const { error: profileError } = await supabase
-
-    .from("profiles")
-
-    .insert({
-
-      id: data.user.id,
-
-      full_name: signupDetails.fullName,
-
-      company_name: signupDetails.company,
-
-      work_email: signupDetails.email,
-
-      phone: `+91${phone}`,
+      );
 
     });
 
-  if (profileError) {
+    const {
 
-    notify(`Profile creation failed: ${profileError.message}`);
+      data: { subscription },
 
-    return false;
+    } = supabase.auth.onAuthStateChange((_event, session) => {
 
-  }
+      setIsLoggedIn(!!session);
 
-  const { error: emailError } = await supabase.auth.updateUser({
+      setAuthDisplayName(
 
-    email: signupDetails.email,
+        session?.user?.user_metadata?.full_name ||
 
-  });
+          session?.user?.email ||
 
-  if (emailError) {
+          "My Account"
 
-    notify(`Email verification could not be started: ${emailError.message}`);
+      );
 
-    return false;
+    });
 
-  }
+    return () => subscription.unsubscribe();
 
-  notify("Mobile verified! Please check your work email for the verification link.");
+  }, []);
 
-  setSignupDetails(null);
+  const handleInstallApp = async () => {
 
-  return true;
+    if (deferredPrompt) {
 
-};
- 
- const filtered = useMemo(()=>rides.filter(r => (!search || (r.from.toLowerCase().includes(from.toLowerCase()) && r.to.toLowerCase().includes(to.toLowerCase()))) && r.type===mode),[rides,search,from,to,mode]);
- const notify = (msg:string) => { setToast(msg); window.setTimeout(()=>setToast(""),2800); };
- useEffect(() => {
+      await (deferredPrompt as any).prompt();
 
-  const loadRides = async () => {
+      await (deferredPrompt as any).userChoice;
 
-    const { data, error } = await supabase
+      setDeferredPrompt(null);
 
-      .from("available_rides")
+    } else {
 
-      .select("*")
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
-      .order("ride_date", { ascending: true })
+      notify(
 
-      .order("departure_time", { ascending: true });
+        isIOS
+
+          ? "Tap Share and select Add to Home Screen."
+
+          : "Use your browser menu to install OffiGO."
+
+      );
+
+    }
+
+  };
+
+  const startSignup = async (data: {
+
+    fullName: string;
+
+    company: string;
+
+    email: string;
+
+    phone: string;
+
+    password: string;
+
+  }): Promise<boolean> => {
+
+    const formattedPhone = `+91${data.phone}`;
+
+    const { data: authData, error } = await supabase.auth.signUp({
+
+      email: data.email,
+
+      password: data.password,
+
+      options: {
+
+        data: {
+
+          full_name: data.fullName,
+
+          company_name: data.company,
+
+          phone: formattedPhone,
+
+          work_email: data.email,
+
+        },
+
+      },
+
+    });
 
     if (error) {
 
-      console.error("Load rides error:", error);
+      console.error("Signup error:", error);
 
-      notify("Could not load rides. Please refresh.");
-      setTimeout(() => {
- setIsAppLoading(false);
-}, 3000);
- 
+      if (error.message.toLowerCase().includes("already registered")) {
+
+        notify("This email is already registered. Please sign in.");
+
+      } else {
+
+        notify(error.message);
+
+      }
+
+      return false;
+
+    }
+
+    if (!authData.user || !authData.session) {
+
+      notify(
+
+        "Account creation needs an active session. Please check that email confirmation is disabled in Supabase."
+
+      );
+
+      return false;
+
+    }
+
+    const { error: profileError } = await supabase.from("profiles").insert({
+
+      id: authData.user.id,
+
+      full_name: data.fullName,
+
+      company_name: data.company,
+
+      work_email: data.email,
+
+      phone: formattedPhone,
+
+    });
+
+    if (profileError) {
+
+      console.error("Profile creation error:", profileError);
+
+      notify(`Account created, but profile setup failed: ${profileError.message}`);
+
+      return false;
+
+    }
+
+    setAuthDisplayName(data.fullName);
+
+    setIsLoggedIn(true);
+
+    // Do not close the modal here. AuthModal displays the signup success screen.
+
+    notify(`Welcome to OffiGO, ${data.fullName}!`);
+
+    return true;
+
+  };
+
+  const handleSignIn = async (
+
+    email: string,
+
+    password: string
+
+  ): Promise<boolean> => {
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+
+      email,
+
+      password,
+
+    });
+
+    if (error) {
+
+      console.error("Sign in error:", error);
+
+      notify(
+
+        error.message.toLowerCase().includes("invalid login credentials")
+
+          ? "Incorrect email or password. Please try again."
+
+          : error.message
+
+      );
+
+      return false;
+
+    }
+
+    setAuthDisplayName(
+
+      data.user.user_metadata?.full_name || data.user.email || "My Account"
+
+    );
+
+    setIsLoggedIn(true);
+
+    setAuth(false);
+
+    notify("Welcome back! Login successful.");
+
+    return true;
+
+  };
+
+  const handleForgotPassword = async (email: string): Promise<boolean> => {
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+
+      redirectTo: `${window.location.origin}/reset-password`,
+
+    });
+
+    if (error) {
+
+      console.error("Password reset error:", error);
+
+      notify(error.message);
+
+      return false;
+
+    }
+
+    return true;
+
+  };
+
+  const filtered = useMemo(
+
+    () =>
+
+      rides.filter(
+
+        (r) =>
+
+          (!search ||
+
+            (r.from.toLowerCase().includes(from.toLowerCase()) &&
+
+              r.to.toLowerCase().includes(to.toLowerCase()))) &&
+
+          r.type === mode
+
+      ),
+
+    [rides, search, from, to, mode]
+
+  );
+
+  useEffect(() => {
+
+    const loadRides = async () => {
+
+      const { data, error } = await supabase
+
+        .from("available_rides")
+
+        .select("*")
+
+        .order("ride_date", { ascending: true })
+
+        .order("departure_time", { ascending: true });
+
+      if (error) {
+
+        console.error("Load rides error:", error);
+
+        notify("Could not load rides. Please refresh.");
+
+        window.setTimeout(() => setIsAppLoading(false), 3000);
+
+        return;
+
+      }
+
+      const actualRides: Ride[] = (data || []).map((r) => ({
+
+        id: r.id,
+
+        name: r.driver_name,
+
+        role: "Office commuter",
+
+        from: r.from_location,
+
+        to: r.to_location,
+
+        time: r.departure_time,
+
+        date: r.ride_date,
+
+        type: r.vehicle_type === "Bike" ? "Bike" : "Car",
+
+        seats: r.available_seats,
+
+        price: Number(r.price),
+
+        company: r.company || "Office commuter",
+
+        rating: "New",
+
+        initials: (r.driver_name || "OF").slice(0, 2).toUpperCase(),
+
+        color: "teal",
+
+      }));
+
+      const now = new Date();
+
+      const upcomingRides = actualRides.filter((ride) => {
+
+        const rideDateTime = new Date(`${ride.date}T${ride.time}`);
+
+        return rideDateTime > now;
+
+      });
+
+      setRides(upcomingRides);
+
+      window.setTimeout(() => setIsAppLoading(false), 3000);
+
+    };
+
+    loadRides();
+
+  }, []);
+
+  const scrollTo = (id: string) => {
+
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+
+    setMenu(false);
+
+  };
+
+  const offerRide = async () => {
+
+    if (!isLoggedIn) {
+
+      notify("Please sign in before publishing a ride.");
+
+      setAuth(true);
+
       return;
 
     }
 
-    const actualRides: Ride[] = (data || []).map((r) => ({
+    if (!driverName.trim()) {
 
-      id: r.id,
+      notify("Please enter your name.");
 
-      name: r.driver_name,
+      return;
+
+    }
+
+    if (!/^[0-9]{10}$/.test(driverPhone)) {
+
+      notify("Please enter a valid 10-digit mobile number.");
+
+      return;
+
+    }
+
+    if (!company.trim()) {
+
+      notify("Please enter your company name.");
+
+      return;
+
+    }
+
+    if (!offerFrom.trim() || !offerTo.trim()) {
+
+      notify("Please add pickup and destination.");
+
+      return;
+
+    }
+
+    if (offerFrom.trim().toLowerCase() === offerTo.trim().toLowerCase()) {
+
+      notify("Pickup and destination cannot be the same.");
+
+      return;
+
+    }
+
+    if (!offerDate) {
+
+      notify("Please select a ride date.");
+
+      return;
+
+    }
+
+    const ridePrice = Number(price);
+
+    if (!Number.isFinite(ridePrice) || ridePrice < 0) {
+
+      notify("Please enter a valid contribution amount.");
+
+      return;
+
+    }
+
+    const { error } = await supabase.from("rides").insert({
+
+      driver_name: driverName.trim(),
+
+      phone: driverPhone,
+
+      company: company.trim(),
+
+      from_location: offerFrom.trim(),
+
+      to_location: offerTo.trim(),
+
+      ride_date: offerDate,
+
+      departure_time: offerTime,
+
+      available_seats: mode === "Bike" ? 1 : seats,
+
+      vehicle_type: mode,
+
+      price: ridePrice,
+
+    });
+
+    if (error) {
+
+      console.error("Ride publish error:", error);
+
+      notify("Ride could not be published. Please try again.");
+
+      return;
+
+    }
+
+    const newRide: Ride = {
+
+      id: Date.now(),
+
+      name: driverName.trim(),
 
       role: "Office commuter",
 
-      from: r.from_location,
+      from: offerFrom.trim(),
 
-      to: r.to_location,
+      to: offerTo.trim(),
 
-      time: r.departure_time,
+      time: offerTime,
 
-      date: r.ride_date,
+      date: offerDate,
 
-      type: r.vehicle_type === "Bike" ? "Bike" : "Car",
+      type: mode,
 
-      seats: r.available_seats,
+      seats: mode === "Bike" ? 1 : seats,
 
-      price: Number(r.price),
+      price: ridePrice,
 
-      company: r.company || "Office commuter",
+      company: company.trim(),
 
       rating: "New",
 
-      initials: (r.driver_name || "OF").slice(0, 2).toUpperCase(),
+      initials: driverName.trim().slice(0, 2).toUpperCase(),
 
-      color: "teal"
+      color: "teal",
 
-    }));
+    };
 
-  const now = new Date();
+    setRides((prev) => [newRide, ...prev]);
 
-const upcomingRides = actualRides.filter((ride) => {
+    setTab("find");
 
-  const rideDateTime = new Date(`${ride.date}T${ride.time}`);
+    setSearch(false);
 
-  return rideDateTime > now;
+    notify("Your ride has been published successfully!");
 
-});
-
-setRides(upcomingRides);
- 
-setTimeout(() => {
- setIsAppLoading(false);
-}, 3000);
- 
-  };
-
-  loadRides();
-
-}, []);
- 
- const scrollTo = (id:string) => { document.getElementById(id)?.scrollIntoView({behavior:"smooth"}); setMenu(false); };
- const offerRide = async () => {
-
-  if (!driverName.trim()) {
-
-    notify("Please enter your name.");
-
-    return;
-
-  }
-
-  if (!/^[0-9]{10}$/.test(driverPhone)) {
-
-    notify("Please enter a valid 10-digit mobile number.");
-
-    return;
-
-  }
-
-  if (!company.trim()) {
-
-    notify("Please enter your company name.");
-
-    return;
-
-  }
-
-  if (!offerFrom.trim() || !offerTo.trim()) {
-
-    notify("Please add pickup and destination.");
-
-    return;
-
-  }
-
-  if (offerFrom.trim().toLowerCase() === offerTo.trim().toLowerCase()) {
-
-    notify("Pickup and destination cannot be the same.");
-
-    return;
-
-  }
-
-  if (!offerDate) {
-
-    notify("Please select a ride date.");
-
-    return;
-
-  }
-
-  const ridePrice = Number(price);
-
-  if (!Number.isFinite(ridePrice) || ridePrice < 0) {
-
-    notify("Please enter a valid contribution amount.");
-
-    return;
-
-  }
-
-  const { error } = await supabase.from("rides").insert({
-
-    driver_name: driverName.trim(),
-
-    phone: driverPhone,
-
-    company: company.trim(),
-
-    from_location: offerFrom.trim(),
-
-    to_location: offerTo.trim(),
-
-    ride_date: offerDate,
-
-    departure_time: offerTime,
-
-    available_seats: mode === "Bike" ? 1 : seats,
- 
-
-    vehicle_type: mode,
-
-    price: ridePrice
-
-  });
-
-  if (error) {
-
-    console.error("Ride publish error:", error);
-
-    notify("Ride could not be published. Please try again.");
-
-    return;
-
-  }
-
-  const newRide: Ride = {
-
-    id: Date.now(),
-
-    name: driverName.trim(),
-
-    role: "Office commuter",
-
-    from: offerFrom.trim(),
-
-    to: offerTo.trim(),
-
-    time: offerTime,
-
-    date: offerDate,
-
-    type: mode,
-
-    seats,
-
-    price: ridePrice,
-
-    company: company.trim(),
-
-    rating: "New",
-
-    initials: driverName.trim().slice(0, 2).toUpperCase(),
-
-    color: "teal"
+    scrollTo("rides");
 
   };
 
-  setRides(prev => [newRide, ...prev]);
+  if (isAppLoading) {
 
-  setTab("find");
-
-  setSearch(false);
-
-  notify("Your ride has been published successfully!");
-
-  scrollTo("rides");
-
-};
- if (isAppLoading) {
-
-  return (
+    return (
 <main>
 <div className="splash-screen">
 <div className="splash-content">
 <img
 
-            src="/offigo-splash.png"
+              src="/offigo-splash.png"
 
-            alt="OffiGO"
+              alt="OffiGO"
 
-            className="splash-image"
+              className="splash-image"
 
-          />
+            />
 <div className="splash-dots">
 <span></span>
 <span></span>
@@ -689,46 +712,70 @@ setTimeout(() => {
 </div>
 </main>
 
-  );
+    );
 
-}
- 
- return <main>
- 
-  <header className="topbar">
-   <div className="nav-wrap">
-    <a className="brand" href="#">
+  }
+
+  return (
+<main>
+<header className="topbar">
+<div className="nav-wrap">
+<a className="brand" href="#">
 <img
-   src="/offigo-logo.png"
-   alt="OffiGO"
-   style={{
-     height: "52px",
-     width: "auto",
-     objectFit: "contain"
-   }}
- />
-</a>
-    <nav className={menu?"nav-links open":"nav-links"}>
-     <button onClick={()=>scrollTo("how")}>How it works</button><button onClick={()=>scrollTo("rides")}>Explore rides</button><button onClick={()=>scrollTo("why")}>Why OffiGO</button><button onClick={() => {window.location.href = "tel:+919140034860"; }}>Connect with Offigo</button>
-    </nav>
-   <div className="nav-actions">
 
-  {isLoggedIn ? (
+              src="/offigo-logo.png"
+
+              alt="OffiGO"
+
+              style={{
+
+                height: "52px",
+
+                width: "auto",
+
+                objectFit: "contain",
+
+              }}
+
+            />
+</a>
+<nav className={menu ? "nav-links open" : "nav-links"}>
+<button onClick={() => scrollTo("how")}>How it works</button>
+<button onClick={() => scrollTo("rides")}>Explore rides</button>
+<button onClick={() => scrollTo("why")}>Why OffiGO</button>
+<button
+
+              onClick={() => {
+
+                window.location.href = "tel:+919140034860";
+
+              }}
+>
+
+              Connect with Offigo
+</button>
+</nav>
+<div className="nav-actions">
+
+            {isLoggedIn ? (
 <div style={{ position: "relative" }}>
 <button
 
-        className="login-btn"
+                  className="login-btn"
 
-        onClick={() => setProfileMenu(!profileMenu)}
+                  onClick={() => setProfileMenu(!profileMenu)}
 >
 <UserRound size={18} />
 <span>{authDisplayName}</span>
 <ChevronDown size={15} />
 </button>
 
-      {profileMenu && (
+                {profileMenu && (
 <div className="profile-dropdown">
-<button onClick={() => notify("My Profile coming soon!")}>
+<button
+
+                      onClick={() => notify("My Profile coming soon!")}
+>
 <UserRound size={17} /> My Profile
 </button>
 <button onClick={() => notify("My Rides coming soon!")}>
@@ -742,177 +789,877 @@ setTimeout(() => {
 </button>
 <button
 
-            onClick={async () => {
+                      onClick={async () => {
 
-              const { error } = await supabase.auth.signOut();
+                        const { error } = await supabase.auth.signOut();
 
-              if (error) {
+                        if (error) {
 
-                notify(error.message);
+                          notify(error.message);
 
-                return;
+                          return;
 
-              }
+                        }
 
-              setProfileMenu(false);
+                        setProfileMenu(false);
 
-              notify("Logged out successfully!");
+                        notify("Logged out successfully!");
 
-            }}
+                      }}
 >
 <X size={17} /> Logout
 </button>
 </div>
 
-      )}
+                )}
 </div>
 
-  ) : isInstalled ? (
+            ) : isInstalled ? (
 <button className="login-btn" onClick={() => setAuth(true)}>
 
-      Login / Signup
+                Login / Signup
 </button>
 
-  ) : (
+            ) : (
 <button className="nav-cta" onClick={handleInstallApp}>
 
-      Install App <ArrowRight size={17} />
+                Install App <ArrowRight size={17} />
 </button>
 
-  )}
+            )}
 </div>
- 
- 
-    <button className="mobile-menu" onClick={()=>setMenu(!menu)} aria-label="Toggle menu">{menu?<X/>:<Menu/>}</button>
-   </div>
-  </header>
+<button
 
-  <section className="hero">
-   <div className="hero-grid"></div><div className="hero-inner">
-    <div className="hero-copy">
-     <div className="eyebrow"><span className="pulse"></span> THE SMARTER WAY TO GET TO WORK</div>
-     <h1>Your office commute,<br/><em>better together.</em></h1>
-     <p className="hero-desc">Find colleagues going your way. Share the ride, split the cost, and make every workday journey count.</p>
-     <div className="hero-actions"><button className="primary-btn" onClick={()=>{setTab("find");scrollTo("booking")}}>Find a ride <ArrowRight size={18}/></button><button className="outline-btn" onClick={()=>{setTab("offer");scrollTo("booking")}}>Share your ride <ArrowUpRight size={17}/></button></div>
-     <div className="trust-line"><div className="avatar-stack"><b>AM</b><b>PN</b><b>RK</b><b>+</b></div><span><strong>Commute smarter.</strong> Connect with your work community.</span></div>
-    </div>
-    <div className="hero-art">
-     <div className="orbit orbit-one"></div><div className="orbit orbit-two"></div>
-     <div className="city"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-     <div className="road"><span></span><span></span><span></span></div>
-     <div className="hero-car"><CarFront size={82} strokeWidth={1.35}/></div><div className="hero-bike"><Bike size={54} strokeWidth={1.4}/></div>
-     <div className="float-card card-safe"><ShieldCheck size={18}/><span><b>Safer together</b><small>Work community rides</small></span></div>
-     <div className="float-card card-route"><MapPin size={17}/><span><b>Same way?</b><small>Find your commute match</small></span></div>
-     <div className="art-glow"></div>
-    </div>
-   </div>
-   <div className="hero-bottom"><span><CarFront size={17}/> Carpool</span><i></i><span><Bike size={17}/> Bikepool</span><i></i><span><ShieldCheck size={17}/> Community-first</span></div>
-  </section>
+            className="mobile-menu"
 
-  <section className="booking-section" id="booking">
-   <div className="section-kicker">START YOUR COMMUTE</div><div className="booking-head"><div><h2>Where are you headed?</h2><p>Find a ride or offer an empty seat to someone going your way.</p></div><span className="demo-pill"><span></span> Interactive demo</span></div>
-   <div className="booking-card">
-    <div className="booking-tabs"><button className={tab==="find"?"active":""} onClick={()=>{setTab("find");setSearch(false)}}><Search size={17}/> Find a ride</button><button className={tab==="offer"?"active":""} onClick={()=>setTab("offer")}><Plus size={17}/> Offer a ride</button></div>
-    {tab==="find"? <div className="booking-form">
-      <div className="field"><label><MapPin size={14}/> PICKUP LOCATION</label><input value={from} onChange={e=>setFrom(e.target.value)} placeholder="Enter pickup area"/></div>
-      <div className="swap-icon"><MoveRight size={18}/></div>
-      <div className="field"><label><Navigation size={14}/> DROP LOCATION</label><input value={to} onChange={e=>setTo(e.target.value)} placeholder="Where to?"/></div>
-      <div className="field"><label><CalendarDays size={14}/> DATE</label><select value={when} onChange={e=>setWhen(e.target.value)}><option>Today</option><option>Tomorrow</option><option>This week</option></select></div>
-      <div className="field"><label><Route size={14}/> TRIP TYPE</label><select value={kind} onChange={e=>setKind(e.target.value)}><option>One way</option><option>Round trip</option><option>Weekly commute</option></select></div>
-      <div className="field vehicle-field"><label>VEHICLE</label><div className="vehicle-toggle"><button className={mode==="Car"?"chosen":""} onClick={()=>setMode("Car")}><CarFront size={17}/> Car</button><button className={mode==="Bike"?"chosen":""} onClick={()=>setMode("Bike")}><Bike size={17}/> Bike</button></div></div>
-      <button className="search-btn" onClick={()=>{setSearch(true);scrollTo("rides")}}>Search rides <ArrowRight size={17}/></button>
-     </div> : <div className="offer-form">
-      <div className="field vehicle-field">
+            onClick={() => setMenu(!menu)}
+
+            aria-label="Toggle menu"
+>
+
+            {menu ? <X /> : <Menu />}
+</button>
+</div>
+</header>
+<section className="hero">
+<div className="hero-grid"></div>
+<div className="hero-inner">
+<div className="hero-copy">
+<div className="eyebrow">
+<span className="pulse"></span> THE SMARTER WAY TO GET TO WORK
+</div>
+<h1>
+
+              Your office commute,
+<br />
+<em>better together.</em>
+</h1>
+<p className="hero-desc">
+
+              Find colleagues going your way. Share the ride, split the cost,
+
+              and make every workday journey count.
+</p>
+<div className="hero-actions">
+<button
+
+                className="primary-btn"
+
+                onClick={() => {
+
+                  setTab("find");
+
+                  scrollTo("booking");
+
+                }}
+>
+
+                Find a ride <ArrowRight size={18} />
+</button>
+<button
+
+                className="outline-btn"
+
+                onClick={() => {
+
+                  setTab("offer");
+
+                  scrollTo("booking");
+
+                }}
+>
+
+                Share your ride <ArrowUpRight size={17} />
+</button>
+</div>
+<div className="trust-line">
+<div className="avatar-stack">
+<b>AM</b>
+<b>PN</b>
+<b>RK</b>
+<b>+</b>
+</div>
+<span>
+<strong>Commute smarter.</strong> Connect with your work
+
+                community.
+</span>
+</div>
+</div>
+<div className="hero-art">
+<div className="orbit orbit-one"></div>
+<div className="orbit orbit-two"></div>
+<div className="city">
+<i></i>
+<i></i>
+<i></i>
+<i></i>
+<i></i>
+<i></i>
+</div>
+<div className="road">
+<span></span>
+<span></span>
+<span></span>
+</div>
+<div className="hero-car">
+<CarFront size={82} strokeWidth={1.35} />
+</div>
+<div className="hero-bike">
+<Bike size={54} strokeWidth={1.4} />
+</div>
+<div className="float-card card-safe">
+<ShieldCheck size={18} />
+<span>
+<b>Safer together</b>
+<small>Work community rides</small>
+</span>
+</div>
+<div className="float-card card-route">
+<MapPin size={17} />
+<span>
+<b>Same way?</b>
+<small>Find your commute match</small>
+</span>
+</div>
+<div className="art-glow"></div>
+</div>
+</div>
+<div className="hero-bottom">
+<span>
+<CarFront size={17} /> Carpool
+</span>
+<i></i>
+<span>
+<Bike size={17} /> Bikepool
+</span>
+<i></i>
+<span>
+<ShieldCheck size={17} /> Community-first
+</span>
+</div>
+</section>
+<section className="booking-section" id="booking">
+<div className="section-kicker">START YOUR COMMUTE</div>
+<div className="booking-head">
+<div>
+<h2>Where are you headed?</h2>
+<p>
+
+              Find a ride or offer an empty seat to someone going your way.
+</p>
+</div>
+<span className="demo-pill">
+<span></span> Interactive demo
+</span>
+</div>
+<div className="booking-card">
+<div className="booking-tabs">
+<button
+
+              className={tab === "find" ? "active" : ""}
+
+              onClick={() => {
+
+                setTab("find");
+
+                setSearch(false);
+
+              }}
+>
+<Search size={17} /> Find a ride
+</button>
+<button
+
+              className={tab === "offer" ? "active" : ""}
+
+              onClick={() => setTab("offer")}
+>
+<Plus size={17} /> Offer a ride
+</button>
+</div>
+
+          {tab === "find" ? (
+<div className="booking-form">
+<div className="field">
+<label>
+<MapPin size={14} /> PICKUP LOCATION
+</label>
+<input
+
+                  value={from}
+
+                  onChange={(e) => setFrom(e.target.value)}
+
+                  placeholder="Enter pickup area"
+
+                />
+</div>
+<div className="swap-icon">
+<MoveRight size={18} />
+</div>
+<div className="field">
+<label>
+<Navigation size={14} /> DROP LOCATION
+</label>
+<input
+
+                  value={to}
+
+                  onChange={(e) => setTo(e.target.value)}
+
+                  placeholder="Where to?"
+
+                />
+</div>
+<div className="field">
+<label>
+<CalendarDays size={14} /> DATE
+</label>
+<select value={when} onChange={(e) => setWhen(e.target.value)}>
+<option>Today</option>
+<option>Tomorrow</option>
+<option>This week</option>
+</select>
+</div>
+<div className="field">
+<label>
+<Route size={14} /> TRIP TYPE
+</label>
+<select value={kind} onChange={(e) => setKind(e.target.value)}>
+<option>One way</option>
+<option>Round trip</option>
+<option>Weekly commute</option>
+</select>
+</div>
+<div className="field vehicle-field">
+<label>VEHICLE</label>
+<div className="vehicle-toggle">
+<button
+
+                    className={mode === "Car" ? "chosen" : ""}
+
+                    onClick={() => setMode("Car")}
+>
+<CarFront size={17} /> Car
+</button>
+<button
+
+                    className={mode === "Bike" ? "chosen" : ""}
+
+                    onClick={() => setMode("Bike")}
+>
+<Bike size={17} /> Bike
+</button>
+</div>
+</div>
+<button
+
+                className="search-btn"
+
+                onClick={() => {
+
+                  setSearch(true);
+
+                  scrollTo("rides");
+
+                }}
+>
+
+                Search rides <ArrowRight size={17} />
+</button>
+</div>
+
+          ) : (
+<div className="offer-form">
+<div className="field vehicle-field">
 <label>VEHICLE TYPE</label>
 <div className="vehicle-toggle">
 <button
 
-      type="button"
+                    type="button"
 
-      className={mode === "Car" ? "chosen" : ""}
+                    className={mode === "Car" ? "chosen" : ""}
 
-      onClick={() => setMode("Car")}
+                    onClick={() => setMode("Car")}
 >
-<CarFront size={17}/> Car
+<CarFront size={17} /> Car
 </button>
 <button
 
-      type="button"
+                    type="button"
 
-      className={mode === "Bike" ? "chosen" : ""}
+                    className={mode === "Bike" ? "chosen" : ""}
 
-      onClick={() => {
+                    onClick={() => {
 
-        setMode("Bike");
+                      setMode("Bike");
 
-        setSeats(1);
+                      setSeats(1);
 
-      }}
+                    }}
 >
-<Bike size={17}/> Bike
+<Bike size={17} /> Bike
 </button>
 </div>
 </div>
- 
-      <div className="field"><label>DRIVER NAME</label><input value={driverName} onChange={e => setDriverName(e.target.value)} placeholder="Enter your full name"/></div>
-      <div className="field"><label>MOBILE NUMBER</label><input type="tel" value={driverPhone} onChange={e => setDriverPhone(e.target.value)} placeholder="Enter 10-digit mobile number" maxLength={10}/></div>
-      <div className="field"><label>COMPANY NAME</label><input value={company} onChange={e => setCompany(e.target.value)} placeholder="e.g. Capgemini, Infosys"/></div>
- 
-      <div className="field"><label><MapPin size={14}/> STARTING FROM</label><input value={offerFrom} onChange={e=>setOfferFrom(e.target.value)}/></div>
-      <div className="field"><label><Navigation size={14}/> GOING TO</label><input value={offerTo} onChange={e=>setOfferTo(e.target.value)}/></div>
-      <div className="field"><label><CalendarDays size={14}/> RIDE DATE</label><input type="date" value={offerDate} onChange={e => setOfferDate(e.target.value)}/></div>
-      <div className="field"><label><Clock3 size={14}/> DEPARTURE</label><input type="time" value={offerTime} onChange={e=>setOfferTime(e.target.value)}/></div>
-      <div className="field"><label><Users size={14}/> AVAILABLE SEATS</label><div className="stepper"><button type="button" disabled={mode === "Bike" || seats <= 1} onClick={() => setSeats(Math.max(1, seats - 1))}><Minus size={14}/></button><b>{mode === "Bike" ? 1 : seats}</b><button type="button" disabled={mode === "Bike" || seats >= 6} onClick={() => setSeats(Math.min(6, seats + 1))}><Plus size={14}/></button></div></div>
-      <div className="field"><label><Wallet size={14}/> CONTRIBUTION / SEAT</label><input value={price} onChange={e=>setPrice(e.target.value)} inputMode="numeric"/></div>
-      <button className="search-btn" onClick={offerRide}>Publish demo ride <ArrowRight size={17}/></button>
-     </div>}
-    <div className="booking-foot"><ShieldCheck size={15}/> OffiGO is designed around trusted workplace commuting. Demo data only — no real bookings yet.</div>
-   </div>
-  </section>
+<div className="field">
+<label>DRIVER NAME</label>
+<input
 
-  <section className="rides-section" id="rides">
-   <div className="section-kicker">COMMUTES THAT CONNECT</div><div className="section-head"><div><h2>{search?"Matching rides":"Popular rides near you"}</h2><p>{search?`Showing demo ${mode.toLowerCase()} rides for ${from} → ${to}.`:"A glimpse of how your daily ride community could look."}</p></div><button className="text-link" onClick={()=>{setSearch(false);setShowAll(!showAll)}}>{showAll?"Show featured":"View all rides"} <ArrowRight size={16}/></button></div>
-   <div className="ride-grid">{(showAll?filtered:filtered.slice(0,3)).map(r=><article className="ride-card" key={r.id}>
-    <div className="ride-card-top"><div className={`person-avatar ${r.color}`}>{r.initials}</div><div className="person-info"><b>{r.name}</b><span>{r.role}</span></div><span className="rating"><Star size={13} fill="currentColor"/> {r.rating}</span></div>
-    <div className="ride-route"><div className="route-line"><span></span><i></i><span></span></div><div className="route-points"><b>{r.from}</b><small>{r.time} · {r.date}</small><b>{r.to}</b><small>{r.company}</small></div></div>
-    <div className="ride-meta"><span>{r.type==="Car"?<CarFront size={15}/>:<Bike size={15}/>} {r.type} · {r.seats} seat{r.seats>1?"s":""}</span><strong>{money(r.price)}<small>/seat</small></strong></div>
-    <button className="request-btn" onClick={()=>setSelected(r)}>View ride <ArrowUpRight size={16}/></button>
-   </article>)}</div>
-   {filtered.length===0&&<div className="empty-state"><Compass size={30}/><b>No demo rides found</b><span>Try another vehicle type or adjust your pickup and destination.</span><button onClick={()=>{setSearch(false);setMode("Car")}}>Reset search</button></div>}
-  </section>
+                  value={driverName}
 
-  <section className="how-section" id="how"><div className="section-kicker">SIMPLE BY DESIGN</div><div className="center-head"><h2>Your commute. Three easy steps.</h2><p>Less solo travel. More shared journeys.</p></div>
-   <div className="steps-grid"><div className="step-card"><div className="step-icon"><Search/></div><span>01 / FIND</span><h3>Find your route</h3><p>Enter where you live and where you work. Discover colleagues travelling your way.</p></div><div className="step-card"><div className="step-icon teal"><Users/></div><span>02 / CONNECT</span><h3>Connect & coordinate</h3><p>Check the ride details, timing and available seats before sending a request.</p></div><div className="step-card"><div className="step-icon orange"><Zap/></div><span>03 / COMMUTE</span><h3>Make the move</h3><p>Share the journey, split the commute cost and make your workday better.</p></div></div>
-  </section>
+                  onChange={(e) => setDriverName(e.target.value)}
 
-  <section className="why-section" id="why"><div className="why-copy"><div className="section-kicker">WHY OFFIGO</div><h2>Good journeys start<br/>with <em>good company.</em></h2><p>Daily office travel shouldn't feel like a daily struggle. OffiGO brings people with similar routes and work schedules closer, one shared commute at a time.</p><button className="primary-btn" onClick={()=>scrollTo("booking")}>Get started <ArrowRight size={17}/></button></div>
-   <div className="benefit-list"><div><span><ShieldCheck/></span><section><b>Work-community focused</b><p>A commute network designed around people heading to work.</p></section></div><div><span><Wallet/></span><section><b>Share the commute cost</b><p>Make better use of seats already travelling your route.</p></section></div><div><span><Leaf/></span><section><b>A lighter daily footprint</b><p>Fewer single-occupancy journeys can mean less congestion.</p></section></div></div>
-  </section>
+                  placeholder="Enter your full name"
 
-  <section className="cta-band"><div><div className="section-kicker">YOUR ROUTE. YOUR COMMUNITY.</div><h2>Make your everyday<br/>commute count.</h2><p>Find your people. Share your way.</p></div><button className="cta-white" onClick={()=>scrollTo("booking")}>Explore OffiGO <ArrowRight size={17}/></button><div className="cta-decoration"><Route size={180}/></div></section>
+                />
+</div>
+<div className="field">
+<label>MOBILE NUMBER</label>
+<input
 
-  <footer><div className="footer-main"><a className="brand footer-brand" href="#"><img
-   src="/offigo-logo.png"
-   alt="OffiGO"
-   style={{
-     height: "52px",
-     width: "auto",
-     objectFit: "contain"
-   }}
- /></a><p>A smarter daily commute, built around your work community.</p><div className="footer-links"><button onClick={()=>scrollTo("how")}>How it works</button><button onClick={()=>scrollTo("rides")}>Explore rides</button><button onClick={()=>notify("Help centre coming soon.")}>Help centre</button></div></div><div className="footer-bottom"><span>© 2026 OffiGO. A commute network by LearnBuild Hub.</span><span>Built for better everyday journeys.</span></div></footer>
+                  type="tel"
 
-  {selected&&<div className="modal-backdrop" onClick={()=>setSelected(null)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setSelected(null)}><X size={18}/></button><div className="modal-kicker">RIDE DETAILS</div><div className="ride-card-top modal-person"><div className={`person-avatar ${selected.color}`}>{selected.initials}</div><div className="person-info"><b>{selected.name}</b><span>{selected.role} · {selected.company}</span></div><span className="rating"><Star size={13} fill="currentColor"/> {selected.rating}</span></div><div className="modal-route"><b>{selected.from}</b><MoveRight/><b>{selected.to}</b></div><div className="modal-facts"><span><Clock3/> {selected.time}</span><span>{selected.type==="Car"?<CarFront/>:<Bike/>} {selected.type}</span><span><Users/> {selected.seats} seats available</span><span><Wallet/> {money(selected.price)} / seat</span></div><div className="modal-note"><ShieldCheck size={18}/> In the live product, you’ll sign in and verify your workplace before requesting a ride.</div><button className="search-btn full" onClick={() => { if (!isLoggedIn) { setSelected(null); setAuth(true); } else {  setSelected(null); notify("You are already logged in!"); }}}>Request to join <ArrowRight size={17}/></button></div></div>}
-{auth && (
+                  value={driverPhone}
+
+                  onChange={(e) => setDriverPhone(e.target.value)}
+
+                  placeholder="Enter 10-digit mobile number"
+
+                  maxLength={10}
+
+                />
+</div>
+<div className="field">
+<label>COMPANY NAME</label>
+<input
+
+                  value={company}
+
+                  onChange={(e) => setCompany(e.target.value)}
+
+                  placeholder="e.g. Capgemini, Infosys"
+
+                />
+</div>
+<div className="field">
+<label>
+<MapPin size={14} /> STARTING FROM
+</label>
+<input
+
+                  value={offerFrom}
+
+                  onChange={(e) => setOfferFrom(e.target.value)}
+
+                />
+</div>
+<div className="field">
+<label>
+<Navigation size={14} /> GOING TO
+</label>
+<input
+
+                  value={offerTo}
+
+                  onChange={(e) => setOfferTo(e.target.value)}
+
+                />
+</div>
+<div className="field">
+<label>
+<CalendarDays size={14} /> RIDE DATE
+</label>
+<input
+
+                  type="date"
+
+                  value={offerDate}
+
+                  onChange={(e) => setOfferDate(e.target.value)}
+
+                />
+</div>
+<div className="field">
+<label>
+<Clock3 size={14} /> DEPARTURE
+</label>
+<input
+
+                  type="time"
+
+                  value={offerTime}
+
+                  onChange={(e) => setOfferTime(e.target.value)}
+
+                />
+</div>
+<div className="field">
+<label>
+<Users size={14} /> AVAILABLE SEATS
+</label>
+<div className="stepper">
+<button
+
+                    type="button"
+
+                    disabled={mode === "Bike" || seats <= 1}
+
+                    onClick={() => setSeats(Math.max(1, seats - 1))}
+>
+<Minus size={14} />
+</button>
+<b>{mode === "Bike" ? 1 : seats}</b>
+<button
+
+                    type="button"
+
+                    disabled={mode === "Bike" || seats >= 6}
+
+                    onClick={() => setSeats(Math.min(6, seats + 1))}
+>
+<Plus size={14} />
+</button>
+</div>
+</div>
+<div className="field">
+<label>
+<Wallet size={14} /> CONTRIBUTION / SEAT
+</label>
+<input
+
+                  value={price}
+
+                  onChange={(e) => setPrice(e.target.value)}
+
+                  inputMode="numeric"
+
+                />
+</div>
+<button className="search-btn" onClick={offerRide}>
+
+                Publish demo ride <ArrowRight size={17} />
+</button>
+</div>
+
+          )}
+<div className="booking-foot">
+<ShieldCheck size={15} /> OffiGO is designed around trusted
+
+            workplace commuting. Demo data only — no real bookings yet.
+</div>
+</div>
+</section>
+<section className="rides-section" id="rides">
+<div className="section-kicker">COMMUTES THAT CONNECT</div>
+<div className="section-head">
+<div>
+<h2>{search ? "Matching rides" : "Popular rides near you"}</h2>
+<p>
+
+              {search
+
+                ? `Showing demo ${mode.toLowerCase()} rides for ${from} → ${to}.`
+
+                : "A glimpse of how your daily ride community could look."}
+</p>
+</div>
+<button
+
+            className="text-link"
+
+            onClick={() => {
+
+              setSearch(false);
+
+              setShowAll(!showAll);
+
+            }}
+>
+
+            {showAll ? "Show featured" : "View all rides"}{" "}
+<ArrowRight size={16} />
+</button>
+</div>
+<div className="ride-grid">
+
+          {(showAll ? filtered : filtered.slice(0, 3)).map((r) => (
+<article className="ride-card" key={r.id}>
+<div className="ride-card-top">
+<div className={`person-avatar ${r.color}`}>{r.initials}</div>
+<div className="person-info">
+<b>{r.name}</b>
+<span>{r.role}</span>
+</div>
+<span className="rating">
+<Star size={13} fill="currentColor" /> {r.rating}
+</span>
+</div>
+<div className="ride-route">
+<div className="route-line">
+<span></span>
+<i></i>
+<span></span>
+</div>
+<div className="route-points">
+<b>{r.from}</b>
+<small>
+
+                    {r.time} · {r.date}
+</small>
+<b>{r.to}</b>
+<small>{r.company}</small>
+</div>
+</div>
+<div className="ride-meta">
+<span>
+
+                  {r.type === "Car" ? <CarFront size={15} /> : <Bike size={15} />}{" "}
+
+                  {r.type} · {r.seats} seat{r.seats > 1 ? "s" : ""}
+</span>
+<strong>
+
+                  {money(r.price)}
+<small>/seat</small>
+</strong>
+</div>
+<button className="request-btn" onClick={() => setSelected(r)}>
+
+                View ride <ArrowUpRight size={16} />
+</button>
+</article>
+
+          ))}
+</div>
+
+        {filtered.length === 0 && (
+<div className="empty-state">
+<Compass size={30} />
+<b>No demo rides found</b>
+<span>
+
+              Try another vehicle type or adjust your pickup and destination.
+</span>
+<button
+
+              onClick={() => {
+
+                setSearch(false);
+
+                setMode("Car");
+
+              }}
+>
+
+              Reset search
+</button>
+</div>
+
+        )}
+</section>
+<section className="how-section" id="how">
+<div className="section-kicker">SIMPLE BY DESIGN</div>
+<div className="center-head">
+<h2>Your commute. Three easy steps.</h2>
+<p>Less solo travel. More shared journeys.</p>
+</div>
+<div className="steps-grid">
+<div className="step-card">
+<div className="step-icon">
+<Search />
+</div>
+<span>01 / FIND</span>
+<h3>Find your route</h3>
+<p>
+
+              Enter where you live and where you work. Discover colleagues
+
+              travelling your way.
+</p>
+</div>
+<div className="step-card">
+<div className="step-icon teal">
+<Users />
+</div>
+<span>02 / CONNECT</span>
+<h3>Connect & coordinate</h3>
+<p>
+
+              Check the ride details, timing and available seats before sending
+
+              a request.
+</p>
+</div>
+<div className="step-card">
+<div className="step-icon orange">
+<Zap />
+</div>
+<span>03 / COMMUTE</span>
+<h3>Make the move</h3>
+<p>
+
+              Share the journey, split the commute cost and make your workday
+
+              better.
+</p>
+</div>
+</div>
+</section>
+<section className="why-section" id="why">
+<div className="why-copy">
+<div className="section-kicker">WHY OFFIGO</div>
+<h2>
+
+            Good journeys start
+<br />
+
+            with <em>good company.</em>
+</h2>
+<p>
+
+            Daily office travel shouldn't feel like a daily struggle. OffiGO
+
+            brings people with similar routes and work schedules closer, one
+
+            shared commute at a time.
+</p>
+<button className="primary-btn" onClick={() => scrollTo("booking")}>
+
+            Get started <ArrowRight size={17} />
+</button>
+</div>
+<div className="benefit-list">
+<div>
+<span>
+<ShieldCheck />
+</span>
+<section>
+<b>Work-community focused</b>
+<p>
+
+                A commute network designed around people heading to work.
+</p>
+</section>
+</div>
+<div>
+<span>
+<Wallet />
+</span>
+<section>
+<b>Share the commute cost</b>
+<p>
+
+                Make better use of seats already travelling your route.
+</p>
+</section>
+</div>
+<div>
+<span>
+<Leaf />
+</span>
+<section>
+<b>A lighter daily footprint</b>
+<p>
+
+                Fewer single-occupancy journeys can mean less congestion.
+</p>
+</section>
+</div>
+</div>
+</section>
+<section className="cta-band">
+<div>
+<div className="section-kicker">YOUR ROUTE. YOUR COMMUNITY.</div>
+<h2>
+
+            Make your everyday
+<br />
+
+            commute count.
+</h2>
+<p>Find your people. Share your way.</p>
+</div>
+<button className="cta-white" onClick={() => scrollTo("booking")}>
+
+          Explore OffiGO <ArrowRight size={17} />
+</button>
+<div className="cta-decoration">
+<Route size={180} />
+</div>
+</section>
+<footer>
+<div className="footer-main">
+<a className="brand footer-brand" href="#">
+<img
+
+              src="/offigo-logo.png"
+
+              alt="OffiGO"
+
+              style={{
+
+                height: "52px",
+
+                width: "auto",
+
+                objectFit: "contain",
+
+              }}
+
+            />
+</a>
+<p>
+
+            A smarter daily commute, built around your work community.
+</p>
+<div className="footer-links">
+<button onClick={() => scrollTo("how")}>How it works</button>
+<button onClick={() => scrollTo("rides")}>Explore rides</button>
+<button onClick={() => notify("Help centre coming soon.")}>
+
+              Help centre
+</button>
+</div>
+</div>
+<div className="footer-bottom">
+<span>© 2026 OffiGO. A commute network by LearnBuild Hub.</span>
+<span>Built for better everyday journeys.</span>
+</div>
+</footer>
+
+      {selected && (
+<div className="modal-backdrop" onClick={() => setSelected(null)}>
+<div className="modal" onClick={(e) => e.stopPropagation()}>
+<button
+
+              className="modal-close"
+
+              onClick={() => setSelected(null)}
+>
+<X size={18} />
+</button>
+<div className="modal-kicker">RIDE DETAILS</div>
+<div className="ride-card-top modal-person">
+<div className={`person-avatar ${selected.color}`}>
+
+                {selected.initials}
+</div>
+<div className="person-info">
+<b>{selected.name}</b>
+<span>
+
+                  {selected.role} · {selected.company}
+</span>
+</div>
+<span className="rating">
+<Star size={13} fill="currentColor" /> {selected.rating}
+</span>
+</div>
+<div className="modal-route">
+<b>{selected.from}</b>
+<MoveRight />
+<b>{selected.to}</b>
+</div>
+<div className="modal-facts">
+<span>
+<Clock3 /> {selected.time}
+</span>
+<span>
+
+                {selected.type === "Car" ? <CarFront /> : <Bike />}{" "}
+
+                {selected.type}
+</span>
+<span>
+<Users /> {selected.seats} seats available
+</span>
+<span>
+<Wallet /> {money(selected.price)} / seat
+</span>
+</div>
+<div className="modal-note">
+<ShieldCheck size={18} /> In the live product, you’ll sign in and
+
+              verify your workplace before requesting a ride.
+</div>
+<button
+
+              className="search-btn full"
+
+              onClick={() => {
+
+                if (!isLoggedIn) {
+
+                  setSelected(null);
+
+                  setAuth(true);
+
+                } else {
+
+                  setSelected(null);
+
+                  notify("Ride request feature will be available soon.");
+
+                }
+
+              }}
+>
+
+              Request to join <ArrowRight size={17} />
+</button>
+</div>
+</div>
+
+      )}
+
+      {auth && (
 <AuthModal
-   onClose={() => setAuth(false)}
-   onSendOTP={sendOTP}
-   onVerifyOTP={verifyOTP}
-   onSignup={startSignup}
-   onVerifySignupOTP={verifySignupOTP}
- />
-)}
- 
- 
-  {toast&&<div className="toast"><Check size={17}/>{toast}</div>}
- </main>;
+
+          onClose={() => setAuth(false)}
+
+          onSignup={startSignup}
+
+          onSignIn={handleSignIn}
+
+          onForgotPassword={handleForgotPassword}
+
+        />
+
+      )}
+
+      {toast && (
+<div className="toast">
+<Check size={17} />
+
+          {toast}
+</div>
+
+      )}
+</main>
+
+  );
+
 }
+ 
