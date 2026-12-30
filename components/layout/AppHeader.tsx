@@ -647,11 +647,31 @@ export default function AppHeader() {
       )}
 <style jsx>{`
 
+        .nav-wrap {
+
+          display: flex;
+
+          align-items: center;
+
+          gap: 14px;
+
+        }
+
+        .nav-actions {
+
+          margin-left: auto;
+
+          min-width: 0;
+
+        }
+
         .offigo-header-actions {
 
           display: flex;
 
           align-items: center;
+
+          justify-content: center;
 
           gap: 12px;
 
@@ -662,6 +682,40 @@ export default function AppHeader() {
         .offigo-notification-wrap {
 
           position: relative;
+
+          flex-shrink: 0;
+
+        }
+
+        /* Profile: icon, name and arrow in one horizontal row */
+
+        .login-btn {
+
+          display: flex !important;
+
+          flex-direction: row !important;
+
+          align-items: center !important;
+
+          justify-content: center !important;
+
+          gap: 8px !important;
+
+          white-space: nowrap;
+
+        }
+
+        .login-btn span {
+
+          display: inline-block !important;
+
+          max-width: 150px;
+
+          overflow: hidden;
+
+          text-overflow: ellipsis;
+
+          white-space: nowrap;
 
         }
 
@@ -688,6 +742,8 @@ export default function AppHeader() {
           color: inherit;
 
           cursor: pointer;
+
+          flex-shrink: 0;
 
         }
 
@@ -733,7 +789,7 @@ export default function AppHeader() {
 
           right: 0;
 
-          z-index: 9999;
+          z-index: 99999;
 
           background: #fff;
 
@@ -953,23 +1009,59 @@ export default function AppHeader() {
 
         @media (max-width: 700px) {
 
+          .nav-wrap {
+
+            gap: 10px;
+
+          }
+
+          .nav-actions {
+
+            margin-left: auto;
+
+          }
+
           .offigo-header-actions {
 
-            gap: 7px;
+            gap: 10px;
+
+          }
+
+          .offigo-notification-wrap {
+
+            margin-left: 4px;
 
           }
 
           .offigo-notification-btn {
 
-            width: 36px;
+            width: 38px;
 
-            height: 36px;
+            height: 38px;
 
           }
 
+          /* Keep notification popup fully inside mobile screen */
+
           .offigo-notification-panel {
 
-            right: -55px;
+            position: fixed;
+
+            top: calc(env(safe-area-inset-top, 0px) + 72px);
+
+            left: 12px;
+
+            right: 12px;
+
+            width: auto;
+
+            max-width: none;
+
+            max-height: calc(100dvh - 100px);
+
+            overflow-y: auto;
+
+            border-radius: 16px;
 
           }
 
@@ -977,11 +1069,24 @@ export default function AppHeader() {
 
             right: 0;
 
+            width: 200px;
+
+          }
+
+          .login-btn {
+
+            gap: 5px !important;
+
+          }
+
+          .login-btn span {
+
+            max-width: 75px;
+
           }
 
         }
-
-      `}</style>
+ </style>
 </>
 
   );
