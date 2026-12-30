@@ -8,13 +8,13 @@ import AuthModal from "@/components/auth/AuthModal";
 
 import {
 
-  ArrowRight, ArrowUpRight, Bike, BriefcaseBusiness, CalendarDays, CarFront, Check,
+  ArrowRight, ArrowUpRight, Bike, CalendarDays, CarFront, Check,
 
-  ChevronDown, Clock3, Compass, MapPin, Menu, ShieldCheck, Sparkles, Users, Wallet,
+  ChevronDown, Clock3, Compass, MapPin, Menu, ShieldCheck, Users, Wallet,
 
-  X, Zap, Navigation, Search, Plus, Minus, CircleHelp, Building2, Star, Route, UserRound,
+  X, Zap, Navigation, Search, Plus, Minus, Star, Route, UserRound,
 
-  BadgeCheck, MoveRight, Smartphone, Leaf, ChevronRight
+  MoveRight, Leaf
 
 } from "lucide-react";
 
@@ -117,6 +117,14 @@ export default function Home() {
   const [authDisplayName, setAuthDisplayName] = useState("My Account");
 
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  // Ride request confirmation states
+
+  const [pendingRideRequest, setPendingRideRequest] = useState<Ride | null>(null);
+
+  const [showRideConfirmation, setShowRideConfirmation] = useState(false);
+
+  const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
 
   const notify = (msg: string) => {
 
@@ -225,6 +233,20 @@ export default function Home() {
     return () => subscription.unsubscribe();
 
   }, []);
+
+  // Open confirmation only when the user has completed authentication
+
+  // for a ride request. Normal login/signup will not trigger this.
+
+  useEffect(() => {
+
+    if (!auth && isLoggedIn && pendingRideRequest) {
+
+      setShowRideConfirmation(true);
+
+    }
+
+  }, [auth, isLoggedIn, pendingRideRequest]);
 
   const handleInstallApp = async () => {
 
@@ -352,8 +374,6 @@ export default function Home() {
 
     setIsLoggedIn(true);
 
-    // Do not close the modal here. AuthModal displays the signup success screen.
-
     notify(`Welcome to OffiGO, ${data.fullName}!`);
 
     return true;
@@ -405,28 +425,6 @@ export default function Home() {
     setAuth(false);
 
     notify("Welcome back! Login successful.");
-
-    return true;
-
-  };
-
-  const handleForgotPassword = async (email: string): Promise<boolean> => {
-
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-
-      redirectTo: `${window.location.origin}/reset-password`,
-
-    });
-
-    if (error) {
-
-      console.error("Password reset error:", error);
-
-      notify(error.message);
-
-      return false;
-
-    }
 
     return true;
 
@@ -688,6 +686,122 @@ export default function Home() {
 
   };
 
+  // User clicks Request to Join on a selected ride.
+
+  const requestToJoin = () => {
+
+    if (!selected) return;
+
+    setPendingRideRequest(selected);
+
+    setSelected(null);
+
+    if (isLoggedIn) {
+
+      setShowRideConfirmation(true);
+
+    } else {
+
+      setAuth(true);
+
+    }
+
+  };
+
+  // User confirms the ride request.
+
+  const confirmRideRequest = async () => {
+
+    if (!pendingRideRequest || isSubmittingRequest) return;
+
+    setIsSubmittingRequest(true);
+
+    try {
+
+      const {
+
+        data: { user },
+
+        error: userError,
+
+      } = await supabase.auth.getUser();
+
+      if (userError || !user) {
+
+        notify("Your session has expired. Please sign in again.");
+
+        setShowRideConfirmation(false);
+
+        setPendingRideRequest(null);
+
+        setAuth(true);
+
+        return;
+
+      }
+
+      const { error } = await supabase.from("ride_requests").insert({
+
+        ride_id: pendingRideRequest.id,
+
+        passenger_user_id: user.id,
+
+      });
+
+      if (error) {
+
+        console.error("Ride request error:", error);
+
+        if (
+
+          error.code === "23505" ||
+
+          error.message.toLowerCase().includes("duplicate")
+
+        ) {
+
+          notify("You have already requested to join this ride.");
+
+        } else {
+
+          notify(`Could not send ride request: ${error.message}`);
+
+        }
+
+        return;
+
+      }
+
+      setShowRideConfirmation(false);
+
+      setPendingRideRequest(null);
+
+      notify("Your ride request has been sent successfully!");
+
+    } catch (error) {
+
+      console.error("Unexpected ride request error:", error);
+
+      notify("Something went wrong. Please try again.");
+
+    } finally {
+
+      setIsSubmittingRequest(false);
+
+    }
+
+  };
+
+  const cancelRideRequest = () => {
+
+    setShowRideConfirmation(false);
+
+    setPendingRideRequest(null);
+
+    notify("Ride request cancelled.");
+
+  };
+
   if (isAppLoading) {
 
     return (
@@ -772,10 +886,7 @@ export default function Home() {
 
                 {profileMenu && (
 <div className="profile-dropdown">
-<button
-
-                      onClick={() => notify("My Profile coming soon!")}
->
+<button onClick={() => notify("My Profile coming soon!")}>
 <UserRound size={17} /> My Profile
 </button>
 <button onClick={() => notify("My Rides coming soon!")}>
@@ -910,17 +1021,10 @@ export default function Home() {
 <div className="orbit orbit-one"></div>
 <div className="orbit orbit-two"></div>
 <div className="city">
-<i></i>
-<i></i>
-<i></i>
-<i></i>
-<i></i>
-<i></i>
+<i></i><i></i><i></i><i></i><i></i><i></i>
 </div>
 <div className="road">
-<span></span>
-<span></span>
-<span></span>
+<span></span><span></span><span></span>
 </div>
 <div className="hero-car">
 <CarFront size={82} strokeWidth={1.35} />
@@ -946,17 +1050,11 @@ export default function Home() {
 </div>
 </div>
 <div className="hero-bottom">
-<span>
-<CarFront size={17} /> Carpool
-</span>
+<span><CarFront size={17} /> Carpool</span>
 <i></i>
-<span>
-<Bike size={17} /> Bikepool
-</span>
+<span><Bike size={17} /> Bikepool</span>
 <i></i>
-<span>
-<ShieldCheck size={17} /> Community-first
-</span>
+<span><ShieldCheck size={17} /> Community-first</span>
 </div>
 </section>
 <section className="booking-section" id="booking">
@@ -969,9 +1067,7 @@ export default function Home() {
               Find a ride or offer an empty seat to someone going your way.
 </p>
 </div>
-<span className="demo-pill">
-<span></span> Interactive demo
-</span>
+<span className="demo-pill"><span></span> Interactive demo</span>
 </div>
 <div className="booking-card">
 <div className="booking-tabs">
@@ -1002,9 +1098,7 @@ export default function Home() {
           {tab === "find" ? (
 <div className="booking-form">
 <div className="field">
-<label>
-<MapPin size={14} /> PICKUP LOCATION
-</label>
+<label><MapPin size={14} /> PICKUP LOCATION</label>
 <input
 
                   value={from}
@@ -1015,13 +1109,9 @@ export default function Home() {
 
                 />
 </div>
-<div className="swap-icon">
-<MoveRight size={18} />
-</div>
+<div className="swap-icon"><MoveRight size={18} /></div>
 <div className="field">
-<label>
-<Navigation size={14} /> DROP LOCATION
-</label>
+<label><Navigation size={14} /> DROP LOCATION</label>
 <input
 
                   value={to}
@@ -1033,9 +1123,7 @@ export default function Home() {
                 />
 </div>
 <div className="field">
-<label>
-<CalendarDays size={14} /> DATE
-</label>
+<label><CalendarDays size={14} /> DATE</label>
 <select value={when} onChange={(e) => setWhen(e.target.value)}>
 <option>Today</option>
 <option>Tomorrow</option>
@@ -1043,9 +1131,7 @@ export default function Home() {
 </select>
 </div>
 <div className="field">
-<label>
-<Route size={14} /> TRIP TYPE
-</label>
+<label><Route size={14} /> TRIP TYPE</label>
 <select value={kind} onChange={(e) => setKind(e.target.value)}>
 <option>One way</option>
 <option>Round trip</option>
@@ -1164,9 +1250,7 @@ export default function Home() {
                 />
 </div>
 <div className="field">
-<label>
-<MapPin size={14} /> STARTING FROM
-</label>
+<label><MapPin size={14} /> STARTING FROM</label>
 <input
 
                   value={offerFrom}
@@ -1176,9 +1260,7 @@ export default function Home() {
                 />
 </div>
 <div className="field">
-<label>
-<Navigation size={14} /> GOING TO
-</label>
+<label><Navigation size={14} /> GOING TO</label>
 <input
 
                   value={offerTo}
@@ -1188,9 +1270,7 @@ export default function Home() {
                 />
 </div>
 <div className="field">
-<label>
-<CalendarDays size={14} /> RIDE DATE
-</label>
+<label><CalendarDays size={14} /> RIDE DATE</label>
 <input
 
                   type="date"
@@ -1202,9 +1282,7 @@ export default function Home() {
                 />
 </div>
 <div className="field">
-<label>
-<Clock3 size={14} /> DEPARTURE
-</label>
+<label><Clock3 size={14} /> DEPARTURE</label>
 <input
 
                   type="time"
@@ -1216,9 +1294,7 @@ export default function Home() {
                 />
 </div>
 <div className="field">
-<label>
-<Users size={14} /> AVAILABLE SEATS
-</label>
+<label><Users size={14} /> AVAILABLE SEATS</label>
 <div className="stepper">
 <button
 
@@ -1244,9 +1320,7 @@ export default function Home() {
 </div>
 </div>
 <div className="field">
-<label>
-<Wallet size={14} /> CONTRIBUTION / SEAT
-</label>
+<label><Wallet size={14} /> CONTRIBUTION / SEAT</label>
 <input
 
                   value={price}
@@ -1298,8 +1372,7 @@ export default function Home() {
             }}
 >
 
-            {showAll ? "Show featured" : "View all rides"}{" "}
-<ArrowRight size={16} />
+            {showAll ? "Show featured" : "View all rides"} <ArrowRight size={16} />
 </button>
 </div>
 <div className="ride-grid">
@@ -1318,16 +1391,11 @@ export default function Home() {
 </div>
 <div className="ride-route">
 <div className="route-line">
-<span></span>
-<i></i>
-<span></span>
+<span></span><i></i><span></span>
 </div>
 <div className="route-points">
 <b>{r.from}</b>
-<small>
-
-                    {r.time} · {r.date}
-</small>
+<small>{r.time} · {r.date}</small>
 <b>{r.to}</b>
 <small>{r.company}</small>
 </div>
@@ -1335,15 +1403,11 @@ export default function Home() {
 <div className="ride-meta">
 <span>
 
-                  {r.type === "Car" ? <CarFront size={15} /> : <Bike size={15} />}{" "}
+                  {r.type === "Car" ? <CarFront size={15} /> : <Bike size={15} />}
 
-                  {r.type} · {r.seats} seat{r.seats > 1 ? "s" : ""}
+                  {" "}{r.type} · {r.seats} seat{r.seats > 1 ? "s" : ""}
 </span>
-<strong>
-
-                  {money(r.price)}
-<small>/seat</small>
-</strong>
+<strong>{money(r.price)}<small>/seat</small></strong>
 </div>
 <button className="request-btn" onClick={() => setSelected(r)}>
 
@@ -1387,9 +1451,7 @@ export default function Home() {
 </div>
 <div className="steps-grid">
 <div className="step-card">
-<div className="step-icon">
-<Search />
-</div>
+<div className="step-icon"><Search /></div>
 <span>01 / FIND</span>
 <h3>Find your route</h3>
 <p>
@@ -1400,9 +1462,7 @@ export default function Home() {
 </p>
 </div>
 <div className="step-card">
-<div className="step-icon teal">
-<Users />
-</div>
+<div className="step-icon teal"><Users /></div>
 <span>02 / CONNECT</span>
 <h3>Connect & coordinate</h3>
 <p>
@@ -1413,9 +1473,7 @@ export default function Home() {
 </p>
 </div>
 <div className="step-card">
-<div className="step-icon orange">
-<Zap />
-</div>
+<div className="step-icon orange"><Zap /></div>
 <span>03 / COMMUTE</span>
 <h3>Make the move</h3>
 <p>
@@ -1430,13 +1488,7 @@ export default function Home() {
 <section className="why-section" id="why">
 <div className="why-copy">
 <div className="section-kicker">WHY OFFIGO</div>
-<h2>
-
-            Good journeys start
-<br />
-
-            with <em>good company.</em>
-</h2>
+<h2>Good journeys start<br />with <em>good company.</em></h2>
 <p>
 
             Daily office travel shouldn't feel like a daily struggle. OffiGO
@@ -1452,39 +1504,24 @@ export default function Home() {
 </div>
 <div className="benefit-list">
 <div>
-<span>
-<ShieldCheck />
-</span>
+<span><ShieldCheck /></span>
 <section>
 <b>Work-community focused</b>
-<p>
-
-                A commute network designed around people heading to work.
-</p>
+<p>A commute network designed around people heading to work.</p>
 </section>
 </div>
 <div>
-<span>
-<Wallet />
-</span>
+<span><Wallet /></span>
 <section>
 <b>Share the commute cost</b>
-<p>
-
-                Make better use of seats already travelling your route.
-</p>
+<p>Make better use of seats already travelling your route.</p>
 </section>
 </div>
 <div>
-<span>
-<Leaf />
-</span>
+<span><Leaf /></span>
 <section>
 <b>A lighter daily footprint</b>
-<p>
-
-                Fewer single-occupancy journeys can mean less congestion.
-</p>
+<p>Fewer single-occupancy journeys can mean less congestion.</p>
 </section>
 </div>
 </div>
@@ -1492,22 +1529,14 @@ export default function Home() {
 <section className="cta-band">
 <div>
 <div className="section-kicker">YOUR ROUTE. YOUR COMMUNITY.</div>
-<h2>
-
-            Make your everyday
-<br />
-
-            commute count.
-</h2>
+<h2>Make your everyday<br />commute count.</h2>
 <p>Find your people. Share your way.</p>
 </div>
 <button className="cta-white" onClick={() => scrollTo("booking")}>
 
           Explore OffiGO <ArrowRight size={17} />
 </button>
-<div className="cta-decoration">
-<Route size={180} />
-</div>
+<div className="cta-decoration"><Route size={180} /></div>
 </section>
 <footer>
 <div className="footer-main">
@@ -1530,10 +1559,7 @@ export default function Home() {
 
             />
 </a>
-<p>
-
-            A smarter daily commute, built around your work community.
-</p>
+<p>A smarter daily commute, built around your work community.</p>
 <div className="footer-links">
 <button onClick={() => scrollTo("how")}>How it works</button>
 <button onClick={() => scrollTo("rides")}>Explore rides</button>
@@ -1549,15 +1575,12 @@ export default function Home() {
 </div>
 </footer>
 
+      {/* Selected ride details popup */}
+
       {selected && (
 <div className="modal-backdrop" onClick={() => setSelected(null)}>
 <div className="modal" onClick={(e) => e.stopPropagation()}>
-<button
-
-              className="modal-close"
-
-              onClick={() => setSelected(null)}
->
+<button className="modal-close" onClick={() => setSelected(null)}>
 <X size={18} />
 </button>
 <div className="modal-kicker">RIDE DETAILS</div>
@@ -1568,10 +1591,7 @@ export default function Home() {
 </div>
 <div className="person-info">
 <b>{selected.name}</b>
-<span>
-
-                  {selected.role} · {selected.company}
-</span>
+<span>{selected.role} · {selected.company}</span>
 </div>
 <span className="rating">
 <Star size={13} fill="currentColor" /> {selected.rating}
@@ -1583,49 +1603,18 @@ export default function Home() {
 <b>{selected.to}</b>
 </div>
 <div className="modal-facts">
-<span>
-<Clock3 /> {selected.time}
-</span>
+<span><Clock3 /> {selected.time}</span>
 <span>
 
-                {selected.type === "Car" ? <CarFront /> : <Bike />}{" "}
-
-                {selected.type}
+                {selected.type === "Car" ? <CarFront /> : <Bike />} {selected.type}
 </span>
-<span>
-<Users /> {selected.seats} seats available
-</span>
-<span>
-<Wallet /> {money(selected.price)} / seat
-</span>
+<span><Users /> {selected.seats} seats available</span>
+<span><Wallet /> {money(selected.price)} / seat</span>
 </div>
 <div className="modal-note">
-<ShieldCheck size={18} /> In the live product, you’ll sign in and
-
-              verify your workplace before requesting a ride.
+<ShieldCheck size={18} /> Sign in to request to join this ride.
 </div>
-<button
-
-              className="search-btn full"
-
-              onClick={() => {
-
-                if (!isLoggedIn) {
-
-                  setSelected(null);
-
-                  setAuth(true);
-
-                } else {
-
-                  setSelected(null);
-
-                  notify("Ride request feature will be available soon.");
-
-                }
-
-              }}
->
+<button className="search-btn full" onClick={requestToJoin}>
 
               Request to join <ArrowRight size={17} />
 </button>
@@ -1634,18 +1623,127 @@ export default function Home() {
 
       )}
 
+      {/* Login / Signup popup */}
+
       {auth && (
 <AuthModal
 
-          onClose={() => setAuth(false)}
+          onClose={() => {
+
+            setAuth(false);
+
+            // If user closes authentication without signing in,
+
+            // discard the ride they were trying to request.
+
+            if (!isLoggedIn) {
+
+              setPendingRideRequest(null);
+
+            }
+
+          }}
 
           onSignup={startSignup}
 
           onSignIn={handleSignIn}
 
-          onForgotPassword={handleForgotPassword}
-
         />
+
+      )}
+
+      {/* Confirm selected ride after successful login/signup */}
+
+      {showRideConfirmation && pendingRideRequest && (
+<div
+
+          className="modal-backdrop"
+
+          onClick={() => {
+
+            if (!isSubmittingRequest) cancelRideRequest();
+
+          }}
+>
+<div className="modal" onClick={(e) => e.stopPropagation()}>
+<button
+
+              className="modal-close"
+
+              disabled={isSubmittingRequest}
+
+              onClick={cancelRideRequest}
+>
+<X size={18} />
+</button>
+<div className="modal-kicker">CONFIRM YOUR RIDE</div>
+<h2 style={{ marginBottom: "10px" }}>
+
+              You want to proceed with booking of this ride?
+</h2>
+<p style={{ color: "var(--muted)", marginBottom: "20px" }}>
+
+              Please review your selected ride before sending the request.
+</p>
+<div className="ride-card-top modal-person">
+<div className={`person-avatar ${pendingRideRequest.color}`}>
+
+                {pendingRideRequest.initials}
+</div>
+<div className="person-info">
+<b>{pendingRideRequest.name}</b>
+<span>{pendingRideRequest.company}</span>
+</div>
+</div>
+<div className="modal-route">
+<b>{pendingRideRequest.from}</b>
+<MoveRight />
+<b>{pendingRideRequest.to}</b>
+</div>
+<div className="modal-facts">
+<span><Clock3 /> {pendingRideRequest.time}</span>
+<span>
+
+                {pendingRideRequest.type === "Car" ? <CarFront /> : <Bike />}
+
+                {" "}{pendingRideRequest.type}
+</span>
+<span><Users /> {pendingRideRequest.seats} seats available</span>
+<span><Wallet /> {money(pendingRideRequest.price)} / seat</span>
+</div>
+<div className="modal-note">
+<ShieldCheck size={18} />
+
+              Your request will be sent to the ride owner for approval.
+</div>
+<button
+
+              className="search-btn full"
+
+              disabled={isSubmittingRequest}
+
+              onClick={confirmRideRequest}
+>
+
+              {isSubmittingRequest ? "Sending request..." : "Yes, proceed"}
+
+              {!isSubmittingRequest && <ArrowRight size={17} />}
+</button>
+<button
+
+              className="outline-btn full"
+
+              style={{ marginTop: "10px" }}
+
+              disabled={isSubmittingRequest}
+
+              onClick={cancelRideRequest}
+>
+
+              No, cancel
+</button>
+</div>
+</div>
 
       )}
 
