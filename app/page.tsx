@@ -178,6 +178,18 @@ const handleInstallApp = async () => {
  const [seats,setSeats] = useState(2);
  const [price,setPrice] = useState("45");
  const [auth,setAuth] = useState(false);
+ const [signupDetails, setSignupDetails] = useState<{
+
+  fullName: string;
+
+  company: string;
+
+  email: string;
+
+  phone: string;
+
+} | null>(null);
+ 
  const [profileMenu, setProfileMenu] = useState(false);
  const [authDisplayName, setAuthDisplayName] = useState("My Account");
  const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -221,7 +233,98 @@ const handleInstallApp = async () => {
   return true;
 
 };
+const startSignup = async (data: {
 
+  fullName: string;
+
+  company: string;
+
+  email: string;
+
+  phone: string;
+
+}) => {
+
+  const formattedPhone = `+91${data.phone}`;
+
+  const { data: availability, error: checkError } = await supabase.rpc(
+
+    "check_offigo_signup_availability",
+
+    {
+
+      p_phone: formattedPhone,
+
+      p_email: data.email,
+
+    }
+
+  );
+
+  if (checkError) {
+
+    notify("Unable to verify details. Please try again.");
+
+    return false;
+
+  }
+
+  const result = availability?.[0];
+
+  if (result?.phone_taken) {
+
+    notify("This mobile number is already registered. Please Sign In.");
+
+    return false;
+
+  }
+
+  if (result?.email_taken) {
+
+    notify("This work email is already registered. Please use another email.");
+
+    return false;
+
+  }
+
+  const { error } = await supabase.auth.signInWithOtp({
+
+    phone: formattedPhone,
+
+    options: {
+
+      shouldCreateUser: true,
+
+      data: {
+
+        full_name: data.fullName,
+
+        company_name: data.company,
+
+        work_email: data.email,
+
+      },
+
+    },
+
+  });
+
+  if (error) {
+
+    notify(error.message);
+
+    return false;
+
+  }
+
+  setSignupDetails(data);
+
+  notify("Signup OTP sent successfully!");
+
+  return true;
+
+};
+ 
 const verifyOTP = async (phone: string, token: string) => {
 
   if (!/^\d{6}$/.test(token)) {
@@ -264,6 +367,81 @@ const verifyOTP = async (phone: string, token: string) => {
 
 };
  
+ const verifySignupOTP = async (phone: string, token: string) => {
+
+  if (!signupDetails || signupDetails.phone !== phone) {
+
+    notify("Signup details not found. Please start again.");
+
+    return false;
+
+  }
+
+  const { data, error } = await supabase.auth.verifyOtp({
+
+    phone: `+91${phone}`,
+
+    token,
+
+    type: "sms",
+
+  });
+
+  if (error || !data.user) {
+
+    notify(error?.message || "OTP verification failed.");
+
+    return false;
+
+  }
+
+  const { error: profileError } = await supabase
+
+    .from("profiles")
+
+    .insert({
+
+      id: data.user.id,
+
+      full_name: signupDetails.fullName,
+
+      company_name: signupDetails.company,
+
+      work_email: signupDetails.email,
+
+      phone: `+91${phone}`,
+
+    });
+
+  if (profileError) {
+
+    notify(`Profile creation failed: ${profileError.message}`);
+
+    return false;
+
+  }
+
+  const { error: emailError } = await supabase.auth.updateUser({
+
+    email: signupDetails.email,
+
+  });
+
+  if (emailError) {
+
+    notify(`Email verification could not be started: ${emailError.message}`);
+
+    return false;
+
+  }
+
+  notify("Mobile verified! Please check your work email for the verification link.");
+
+  setSignupDetails(null);
+
+  return true;
+
+};
  
  const filtered = useMemo(()=>rides.filter(r => (!search || (r.from.toLowerCase().includes(from.toLowerCase()) && r.to.toLowerCase().includes(to.toLowerCase()))) && r.type===mode),[rides,search,from,to,mode]);
  const notify = (msg:string) => { setToast(msg); window.setTimeout(()=>setToast(""),2800); };
@@ -729,10 +907,8 @@ setTimeout(() => {
    onClose={() => setAuth(false)}
    onSendOTP={sendOTP}
    onVerifyOTP={verifyOTP}
-   onSignup={(data) => {
-     console.log("Signup details:", data);
-     notify("Registration verification will be activated next.");
-   }}
+   onSignup={startSignup}
+   onVerifySignupOTP={verifySignupOTP}
  />
 )}
  
