@@ -87,12 +87,6 @@ export default function Home() {
 
   const [offerFrom, setOfferFrom] = useState("Wakad");
 
-  const [driverName, setDriverName] = useState("");
-
-  const [driverPhone, setDriverPhone] = useState("");
-
-  const [company, setCompany] = useState("");
-
   const [offerTo, setOfferTo] = useState("Hinjewadi Phase 3");
 
   const [offerTime, setOfferTime] = useState("08:45");
@@ -563,201 +557,25 @@ export default function Home() {
 
   const publishRide = async () => {
 
-    if (isPublishingRide) return;
+  if (isPublishingRide) return;
 
-    setIsPublishingRide(true);
+  setIsPublishingRide(true);
 
-    try {
+  try {
 
-      const {
+    const {
 
-        data: { user },
+      data: { user },
 
-        error: userError,
+      error: userError,
 
-      } = await supabase.auth.getUser();
+    } = await supabase.auth.getUser();
 
-      if (userError || !user) {
+    if (userError || !user) {
 
-        notify("Your session has expired. Please sign in again.");
-
-        setShowRidePublishConfirmation(false);
-
-        setAuth(true);
-
-        return;
-
-      }
-
-      const ridePrice = Number(price);
-
-      const { data: insertedRide, error } = await supabase
-
-        .from("rides")
-
-        .insert({
-
-          user_id: user.id,
-
-          driver_name: driverName.trim(),
-
-          phone: driverPhone,
-
-          company: company.trim(),
-
-          from_location: offerFrom.trim(),
-
-          to_location: offerTo.trim(),
-
-          ride_date: offerDate,
-
-          departure_time: offerTime,
-
-          available_seats: mode === "Bike" ? 1 : seats,
-
-          vehicle_type: mode,
-
-          price: ridePrice,
-
-        })
-
-        .select("id")
-
-        .single();
-
-      if (error) {
-
-        console.error("Ride publish error:", error);
-
-        notify(`Ride could not be published: ${error.message}`);
-
-        return;
-
-      }
-
-      const newRide: Ride = {
-
-        id: insertedRide.id,
-
-        name: driverName.trim(),
-
-        role: "Office commuter",
-
-        from: offerFrom.trim(),
-
-        to: offerTo.trim(),
-
-        time: offerTime,
-
-        date: offerDate,
-
-        type: mode,
-
-        seats: mode === "Bike" ? 1 : seats,
-
-        price: ridePrice,
-
-        company: company.trim(),
-
-        rating: "New",
-
-        initials: driverName.trim().slice(0, 2).toUpperCase(),
-
-        color: "teal",
-
-      };
-
-      setRides((prev) => [newRide, ...prev]);
+      notify("Your session has expired. Please sign in again.");
 
       setShowRidePublishConfirmation(false);
-
-      setTab("find");
-
-      setSearch(false);
-
-      notify("Your ride has been published successfully!");
-
-      scrollTo("rides");
-
-    } catch (error) {
-
-      console.error("Unexpected ride publish error:", error);
-
-      notify("Something went wrong. Please try again.");
-
-    } finally {
-
-      setIsPublishingRide(false);
-
-    }
-
-  };
-
-  // Validate ride form and open authentication or confirmation.
-
-  const offerRide = () => {
-
-    if (!driverName.trim()) {
-
-      notify("Please enter your name.");
-
-      return;
-
-    }
-
-    if (!/^[0-9]{10}$/.test(driverPhone)) {
-
-      notify("Please enter a valid 10-digit mobile number.");
-
-      return;
-
-    }
-
-    if (!company.trim()) {
-
-      notify("Please enter your company name.");
-
-      return;
-
-    }
-
-    if (!offerFrom.trim() || !offerTo.trim()) {
-
-      notify("Please add pickup and destination.");
-
-      return;
-
-    }
-
-    if (offerFrom.trim().toLowerCase() === offerTo.trim().toLowerCase()) {
-
-      notify("Pickup and destination cannot be the same.");
-
-      return;
-
-    }
-
-    if (!offerDate) {
-
-      notify("Please select a ride date.");
-
-      return;
-
-    }
-
-    const ridePrice = Number(price);
-
-    if (!Number.isFinite(ridePrice) || ridePrice < 0) {
-
-      notify("Please enter a valid contribution amount.");
-
-      return;
-
-    }
-
-    if (!isLoggedIn) {
-
-      setPendingRidePublish(true);
 
       setAuth(true);
 
@@ -765,9 +583,203 @@ export default function Home() {
 
     }
 
-    setShowRidePublishConfirmation(true);
+    // Always fetch identity details from the registered profile.
 
-  };
+    const { data: profile, error: profileError } = await supabase
+
+      .from("profiles")
+
+      .select("full_name, phone, company_name")
+
+      .eq("id", user.id)
+
+      .single();
+
+    if (profileError || !profile) {
+
+      console.error("Profile fetch error:", profileError);
+
+      notify("Profile not found. Please update your profile and try again.");
+
+      setShowRidePublishConfirmation(false);
+
+      return;
+
+    }
+
+    const profileName = profile.full_name?.trim();
+
+    const profilePhone = profile.phone?.trim();
+
+    const profileCompany = profile.company_name?.trim();
+
+    if (!profileName || !profilePhone || !profileCompany) {
+
+      notify("Your profile details are incomplete. Please update your profile first.");
+
+      setShowRidePublishConfirmation(false);
+
+      return;
+
+    }
+
+    const ridePrice = Number(price);
+
+    const { data: insertedRide, error } = await supabase
+
+      .from("rides")
+
+      .insert({
+
+        user_id: user.id,
+
+        driver_name: profileName,
+
+        phone: profilePhone,
+
+        company: profileCompany,
+
+        from_location: offerFrom.trim(),
+
+        to_location: offerTo.trim(),
+
+        ride_date: offerDate,
+
+        departure_time: offerTime,
+
+        available_seats: mode === "Bike" ? 1 : seats,
+
+        vehicle_type: mode,
+
+        price: ridePrice,
+
+      })
+
+      .select("id")
+
+      .single();
+
+    if (error) {
+
+      console.error("Ride publish error:", error);
+
+      notify(`Ride could not be published: ${error.message}`);
+
+      return;
+
+    }
+
+    const newRide: Ride = {
+
+      id: insertedRide.id,
+
+      name: profileName,
+
+      role: "Office commuter",
+
+      from: offerFrom.trim(),
+
+      to: offerTo.trim(),
+
+      time: offerTime,
+
+      date: offerDate,
+
+      type: mode,
+
+      seats: mode === "Bike" ? 1 : seats,
+
+      price: ridePrice,
+
+      company: profileCompany,
+
+      rating: "New",
+
+      initials: profileName.slice(0, 2).toUpperCase(),
+
+      color: "teal",
+
+    };
+
+    setRides((prev) => [newRide, ...prev]);
+
+    setShowRidePublishConfirmation(false);
+
+    setTab("find");
+
+    setSearch(false);
+
+    notify("Your ride has been published successfully!");
+
+    scrollTo("rides");
+
+  } catch (error) {
+
+    console.error("Unexpected ride publish error:", error);
+
+    notify("Something went wrong. Please try again.");
+
+  } finally {
+
+    setIsPublishingRide(false);
+
+  }
+
+};
+ 
+
+  // Validate ride form and open authentication or confirmation.
+
+  const offerRide = () => {
+
+  if (!offerFrom.trim() || !offerTo.trim()) {
+
+    notify("Please add pickup and destination.");
+
+    return;
+
+  }
+
+  if (offerFrom.trim().toLowerCase() === offerTo.trim().toLowerCase()) {
+
+    notify("Pickup and destination cannot be the same.");
+
+    return;
+
+  }
+
+  if (!offerDate) {
+
+    notify("Please select a ride date.");
+
+    return;
+
+  }
+
+  const ridePrice = Number(price);
+
+  if (!Number.isFinite(ridePrice) || ridePrice < 0) {
+
+    notify("Please enter a valid contribution amount.");
+
+    return;
+
+  }
+
+  if (!isLoggedIn) {
+
+    setPendingRidePublish(true);
+
+    setAuth(true);
+
+    return;
+
+  }
+
+  setShowRidePublishConfirmation(true);
+
+};
+ 
 
   // User clicks Request to Join on a selected ride.
 
@@ -1204,46 +1216,6 @@ export default function Home() {
 <Bike size={17} /> Bike
 </button>
 </div>
-</div>
-<div className="field">
-<label>DRIVER NAME</label>
-<input
-
-                  value={driverName}
-
-                  onChange={(e) => setDriverName(e.target.value)}
-
-                  placeholder="Enter your full name"
-
-                />
-</div>
-<div className="field">
-<label>MOBILE NUMBER</label>
-<input
-
-                  type="tel"
-
-                  value={driverPhone}
-
-                  onChange={(e) => setDriverPhone(e.target.value)}
-
-                  placeholder="Enter 10-digit mobile number"
-
-                  maxLength={10}
-
-                />
-</div>
-<div className="field">
-<label>COMPANY NAME</label>
-<input
-
-                  value={company}
-
-                  onChange={(e) => setCompany(e.target.value)}
-
-                  placeholder="e.g. Capgemini, Infosys"
-
-                />
 </div>
 <div className="field">
 <label><MapPin size={14} /> STARTING FROM</label>
@@ -1774,16 +1746,14 @@ export default function Home() {
 
               Please review your ride details before publishing.
 </p>
-<div className="ride-card-top modal-person">
-<div className="person-avatar teal">
+<div className="modal-note">
+<ShieldCheck size={18} />
 
-                {driverName.trim().slice(0, 2).toUpperCase()}
+  Your registered name, mobile number and company details
+
+  will automatically be fetched from your OffiGO profile.
 </div>
-<div className="person-info">
-<b>{driverName}</b>
-<span>{company}</span>
-</div>
-</div>
+ 
 <div className="modal-route">
 <b>{offerFrom}</b>
 <MoveRight />
