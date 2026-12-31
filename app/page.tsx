@@ -5,15 +5,16 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 import AuthModal from "@/components/auth/AuthModal";
+
 import AppHeader from "@/components/layout/AppHeader";
- 
+
 import {
 
   ArrowRight, ArrowUpRight, Bike, CalendarDays, CarFront, Check,
 
-  ChevronDown, Clock3, Compass, MapPin, Menu, ShieldCheck, Users, Wallet,
+  Clock3, Compass, MapPin, ShieldCheck, Users, Wallet,
 
-  X, Zap, Navigation, Search, Plus, Minus, Star, Route, UserRound,
+  X, Zap, Navigation, Search, Plus, Minus, Star, Route,
 
   MoveRight, Leaf
 
@@ -38,6 +39,8 @@ type Ride = {
   type: "Car" | "Bike";
 
   seats: number;
+
+  bookedSeats: number;
 
   price: number;
 
@@ -73,9 +76,9 @@ export default function Home() {
 
   const [selected, setSelected] = useState<Ride | null>(null);
 
-  const [toast, setToast] = useState("");
+  const [selectedSeats, setSelectedSeats] = useState(1);
 
-  
+  const [toast, setToast] = useState("");
 
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
@@ -107,21 +110,15 @@ export default function Home() {
 
   const [auth, setAuth] = useState(false);
 
-  const [profileMenu, setProfileMenu] = useState(false);
-
   const [authDisplayName, setAuthDisplayName] = useState("My Account");
 
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-  // Ride request confirmation states
 
   const [pendingRideRequest, setPendingRideRequest] = useState<Ride | null>(null);
 
   const [showRideConfirmation, setShowRideConfirmation] = useState(false);
 
   const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
-
-  // Ride publishing confirmation states
 
   const [pendingRidePublish, setPendingRidePublish] = useState(false);
 
@@ -205,9 +202,9 @@ export default function Home() {
 
         session?.user?.user_metadata?.full_name ||
 
-          session?.user?.email ||
+        session?.user?.email ||
 
-          "My Account"
+        "My Account"
 
       );
 
@@ -225,9 +222,9 @@ export default function Home() {
 
         session?.user?.user_metadata?.full_name ||
 
-          session?.user?.email ||
+        session?.user?.email ||
 
-          "My Account"
+        "My Account"
 
       );
 
@@ -236,8 +233,6 @@ export default function Home() {
     return () => subscription.unsubscribe();
 
   }, []);
-
-  // Show ride request confirmation after successful authentication.
 
   useEffect(() => {
 
@@ -248,8 +243,6 @@ export default function Home() {
     }
 
   }, [auth, isLoggedIn, pendingRideRequest]);
-
-  // Show ride publishing confirmation after successful authentication.
 
   useEffect(() => {
 
@@ -453,6 +446,8 @@ export default function Home() {
 
         (r) =>
 
+          r.seats > 0 &&
+
           (!search ||
 
             (r.from.toLowerCase().includes(from.toLowerCase()) &&
@@ -467,79 +462,121 @@ export default function Home() {
 
   );
 
-  useEffect(() => {
+  // Load rides and calculate already approved/booked seats.
 
-    const loadRides = async () => {
+  const loadRides = async () => {
 
-      const { data, error } = await supabase
+    const { data, error } = await supabase
 
-        .from("available_rides")
+      .from("available_rides")
 
-        .select("*")
+      .select("*")
 
-        .order("ride_date", { ascending: true })
+      .order("ride_date", { ascending: true })
 
-        .order("departure_time", { ascending: true });
+      .order("departure_time", { ascending: true });
 
-      if (error) {
+    if (error) {
 
-        console.error("Load rides error:", error);
+      console.error("Load rides error:", error);
 
-        notify("Could not load rides. Please refresh.");
+      notify("Could not load rides. Please refresh.");
 
-        window.setTimeout(() => setIsAppLoading(false), 3000);
+      setIsAppLoading(false);
 
-        return;
+      return;
+
+    }
+
+    const rideIds = (data || []).map((r) => r.id);
+
+    let bookedSeatMap: Record<string, number> = {};
+
+    if (rideIds.length > 0) {
+
+      const { data: approvedRequests, error: requestsError } = await supabase
+
+        .from("ride_requests")
+
+        .select("ride_id, seats_requested")
+
+        .in("ride_id", rideIds)
+
+        .eq("status", "approved");
+
+      if (requestsError) {
+
+        console.error("Booked seats fetch error:", requestsError);
+
+      } else {
+
+        (approvedRequests || []).forEach((request) => {
+
+          const rideId = String(request.ride_id);
+
+          bookedSeatMap[rideId] =
+
+            (bookedSeatMap[rideId] || 0) +
+
+            Number(request.seats_requested || 0);
+
+        });
 
       }
 
-      const actualRides: Ride[] = (data || []).map((r) => ({
+    }
 
-        id: r.id,
+    const actualRides: Ride[] = (data || []).map((r) => ({
 
-        name: r.driver_name,
+      id: r.id,
 
-        role: "Office commuter",
+      name: r.driver_name,
 
-        from: r.from_location,
+      role: "Office commuter",
 
-        to: r.to_location,
+      from: r.from_location,
 
-        time: r.departure_time,
+      to: r.to_location,
 
-        date: r.ride_date,
+      time: r.departure_time,
 
-        type: r.vehicle_type === "Bike" ? "Bike" : "Car",
+      date: r.ride_date,
 
-        seats: r.available_seats,
+      type: r.vehicle_type === "Bike" ? "Bike" : "Car",
 
-        price: Number(r.price),
+      seats: Number(r.available_seats || 0),
 
-        company: r.company || "Office commuter",
+      bookedSeats: bookedSeatMap[String(r.id)] || 0,
 
-        rating: "New",
+      price: Number(r.price),
 
-        initials: (r.driver_name || "OF").slice(0, 2).toUpperCase(),
+      company: r.company || "Office commuter",
 
-        color: "teal",
+      rating: "New",
 
-      }));
+      initials: (r.driver_name || "OF").slice(0, 2).toUpperCase(),
 
-      const now = new Date();
+      color: "teal",
 
-      const upcomingRides = actualRides.filter((ride) => {
+    }));
 
-        const rideDateTime = new Date(`${ride.date}T${ride.time}`);
+    const now = new Date();
 
-        return rideDateTime > now;
+    const upcomingRides = actualRides.filter((ride) => {
 
-      });
+      const rideDateTime = new Date(`${ride.date}T${ride.time}`);
 
-      setRides(upcomingRides);
+      return rideDateTime > now && ride.seats > 0;
 
-      window.setTimeout(() => setIsAppLoading(false), 3000);
+    });
 
-    };
+    setRides(upcomingRides);
+
+    setIsAppLoading(false);
+
+  };
+
+  useEffect(() => {
 
     loadRides();
 
@@ -549,75 +586,205 @@ export default function Home() {
 
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 
-    
-
   };
 
-  // Save ride only after the user confirms publishing.
+  // Publish ride using registered profile details.
 
   const publishRide = async () => {
 
-  if (isPublishingRide) return;
+    if (isPublishingRide) return;
 
-  setIsPublishingRide(true);
+    setIsPublishingRide(true);
 
-  try {
+    try {
 
-    const {
+      const {
 
-      data: { user },
+        data: { user },
 
-      error: userError,
+        error: userError,
 
-    } = await supabase.auth.getUser();
+      } = await supabase.auth.getUser();
 
-    if (userError || !user) {
+      if (userError || !user) {
 
-      notify("Your session has expired. Please sign in again.");
+        notify("Your session has expired. Please sign in again.");
+
+        setShowRidePublishConfirmation(false);
+
+        setAuth(true);
+
+        return;
+
+      }
+
+      const { data: profile, error: profileError } = await supabase
+
+        .from("profiles")
+
+        .select("full_name, phone, company_name")
+
+        .eq("id", user.id)
+
+        .single();
+
+      if (profileError || !profile) {
+
+        console.error("Profile fetch error:", profileError);
+
+        notify("Profile not found. Please update your profile and try again.");
+
+        setShowRidePublishConfirmation(false);
+
+        return;
+
+      }
+
+      const profileName = profile.full_name?.trim();
+
+      const profilePhone = profile.phone?.trim();
+
+      const profileCompany = profile.company_name?.trim();
+
+      if (!profileName || !profilePhone || !profileCompany) {
+
+        notify("Your profile details are incomplete. Please update your profile first.");
+
+        setShowRidePublishConfirmation(false);
+
+        return;
+
+      }
+
+      const ridePrice = Number(price);
+
+      const rideSeats = mode === "Bike" ? 1 : seats;
+
+      const { data: insertedRide, error } = await supabase
+
+        .from("rides")
+
+        .insert({
+
+          user_id: user.id,
+
+          driver_name: profileName,
+
+          phone: profilePhone,
+
+          company: profileCompany,
+
+          from_location: offerFrom.trim(),
+
+          to_location: offerTo.trim(),
+
+          ride_date: offerDate,
+
+          departure_time: offerTime,
+
+          available_seats: rideSeats,
+
+          vehicle_type: mode,
+
+          price: ridePrice,
+
+        })
+
+        .select("id")
+
+        .single();
+
+      if (error) {
+
+        console.error("Ride publish error:", error);
+
+        notify(`Ride could not be published: ${error.message}`);
+
+        return;
+
+      }
+
+      const newRide: Ride = {
+
+        id: insertedRide.id,
+
+        name: profileName,
+
+        role: "Office commuter",
+
+        from: offerFrom.trim(),
+
+        to: offerTo.trim(),
+
+        time: offerTime,
+
+        date: offerDate,
+
+        type: mode,
+
+        seats: rideSeats,
+
+        bookedSeats: 0,
+
+        price: ridePrice,
+
+        company: profileCompany,
+
+        rating: "New",
+
+        initials: profileName.slice(0, 2).toUpperCase(),
+
+        color: "teal",
+
+      };
+
+      setRides((prev) => [newRide, ...prev]);
 
       setShowRidePublishConfirmation(false);
 
-      setAuth(true);
+      setTab("find");
+
+      setSearch(false);
+
+      notify("Your ride has been published successfully!");
+
+      scrollTo("rides");
+
+    } catch (error) {
+
+      console.error("Unexpected ride publish error:", error);
+
+      notify("Something went wrong. Please try again.");
+
+    } finally {
+
+      setIsPublishingRide(false);
+
+    }
+
+  };
+
+  const offerRide = () => {
+
+    if (!offerFrom.trim() || !offerTo.trim()) {
+
+      notify("Please add pickup and destination.");
 
       return;
 
     }
 
-    // Always fetch identity details from the registered profile.
+    if (offerFrom.trim().toLowerCase() === offerTo.trim().toLowerCase()) {
 
-    const { data: profile, error: profileError } = await supabase
-
-      .from("profiles")
-
-      .select("full_name, phone, company_name")
-
-      .eq("id", user.id)
-
-      .single();
-
-    if (profileError || !profile) {
-
-      console.error("Profile fetch error:", profileError);
-
-      notify("Profile not found. Please update your profile and try again.");
-
-      setShowRidePublishConfirmation(false);
+      notify("Pickup and destination cannot be the same.");
 
       return;
 
     }
 
-    const profileName = profile.full_name?.trim();
+    if (!offerDate) {
 
-    const profilePhone = profile.phone?.trim();
-
-    const profileCompany = profile.company_name?.trim();
-
-    if (!profileName || !profilePhone || !profileCompany) {
-
-      notify("Your profile details are incomplete. Please update your profile first.");
-
-      setShowRidePublishConfirmation(false);
+      notify("Please select a ride date.");
 
       return;
 
@@ -625,167 +792,77 @@ export default function Home() {
 
     const ridePrice = Number(price);
 
-    const { data: insertedRide, error } = await supabase
+    if (!Number.isFinite(ridePrice) || ridePrice < 0) {
 
-      .from("rides")
-
-      .insert({
-
-        user_id: user.id,
-
-        driver_name: profileName,
-
-        phone: profilePhone,
-
-        company: profileCompany,
-
-        from_location: offerFrom.trim(),
-
-        to_location: offerTo.trim(),
-
-        ride_date: offerDate,
-
-        departure_time: offerTime,
-
-        available_seats: mode === "Bike" ? 1 : seats,
-
-        vehicle_type: mode,
-
-        price: ridePrice,
-
-      })
-
-      .select("id")
-
-      .single();
-
-    if (error) {
-
-      console.error("Ride publish error:", error);
-
-      notify(`Ride could not be published: ${error.message}`);
+      notify("Please enter a valid contribution amount.");
 
       return;
 
     }
 
-    const newRide: Ride = {
+    if (!isLoggedIn) {
 
-      id: insertedRide.id,
+      setPendingRidePublish(true);
 
-      name: profileName,
+      setAuth(true);
 
-      role: "Office commuter",
+      return;
 
-      from: offerFrom.trim(),
+    }
 
-      to: offerTo.trim(),
+    setShowRidePublishConfirmation(true);
 
-      time: offerTime,
+  };
 
-      date: offerDate,
+  // Open selected ride and initialise passenger seat selection.
 
-      type: mode,
+  const openRideDetails = (ride: Ride) => {
 
-      seats: mode === "Bike" ? 1 : seats,
+    if (ride.seats <= 0) {
 
-      price: ridePrice,
+      notify("Sorry, all seats are booked.");
 
-      company: profileCompany,
+      return;
 
-      rating: "New",
+    }
 
-      initials: profileName.slice(0, 2).toUpperCase(),
+    setSelected(ride);
 
-      color: "teal",
+    setSelectedSeats(1);
 
-    };
+  };
 
-    setRides((prev) => [newRide, ...prev]);
+  // Passenger changes number of seats.
 
-    setShowRidePublishConfirmation(false);
+  const changeSelectedSeats = (value: number) => {
 
-    setTab("find");
+    if (!selected) return;
 
-    setSearch(false);
+    const maxSeats = selected.type === "Bike"
 
-    notify("Your ride has been published successfully!");
+      ? 1
 
-    scrollTo("rides");
+      : selected.seats;
 
-  } catch (error) {
+    setSelectedSeats(Math.max(1, Math.min(maxSeats, value)));
 
-    console.error("Unexpected ride publish error:", error);
-
-    notify("Something went wrong. Please try again.");
-
-  } finally {
-
-    setIsPublishingRide(false);
-
-  }
-
-};
- 
-
-  // Validate ride form and open authentication or confirmation.
-
-  const offerRide = () => {
-
-  if (!offerFrom.trim() || !offerTo.trim()) {
-
-    notify("Please add pickup and destination.");
-
-    return;
-
-  }
-
-  if (offerFrom.trim().toLowerCase() === offerTo.trim().toLowerCase()) {
-
-    notify("Pickup and destination cannot be the same.");
-
-    return;
-
-  }
-
-  if (!offerDate) {
-
-    notify("Please select a ride date.");
-
-    return;
-
-  }
-
-  const ridePrice = Number(price);
-
-  if (!Number.isFinite(ridePrice) || ridePrice < 0) {
-
-    notify("Please enter a valid contribution amount.");
-
-    return;
-
-  }
-
-  if (!isLoggedIn) {
-
-    setPendingRidePublish(true);
-
-    setAuth(true);
-
-    return;
-
-  }
-
-  setShowRidePublishConfirmation(true);
-
-};
- 
-
-  // User clicks Request to Join on a selected ride.
+  };
 
   const requestToJoin = () => {
 
     if (!selected) return;
+
+    if (selected.seats < selectedSeats) {
+
+      notify("The selected number of seats is no longer available.");
+
+      setSelected(null);
+
+      loadRides();
+
+      return;
+
+    }
 
     setPendingRideRequest(selected);
 
@@ -803,7 +880,7 @@ export default function Home() {
 
   };
 
-  // User confirms the ride request.
+  // Save selected number of seats in ride_requests.
 
   const confirmRideRequest = async () => {
 
@@ -835,7 +912,19 @@ export default function Home() {
 
       }
 
+      const { data: profile } = await supabase
+
+        .from("profiles")
+
+        .select("full_name, phone")
+
+        .eq("id", user.id)
+
+        .maybeSingle();
+
       const passengerName =
+
+        profile?.full_name ||
 
         user.user_metadata?.full_name ||
 
@@ -843,9 +932,59 @@ export default function Home() {
 
         user.email?.split("@")[0];
 
+      const passengerPhone =
+
+        profile?.phone ||
+
+        user.user_metadata?.phone ||
+
+        user.phone ||
+
+        "";
+
       if (!passengerName) {
 
         notify("Passenger name not found. Please update your profile.");
+
+        return;
+
+      }
+
+      // Check current available seats again before sending the request.
+
+      const { data: currentRide, error: rideCheckError } = await supabase
+
+        .from("rides")
+
+        .select("available_seats")
+
+        .eq("id", pendingRideRequest.id)
+
+        .single();
+
+      if (rideCheckError || !currentRide) {
+
+        notify("This ride is no longer available. Please refresh.");
+
+        setShowRideConfirmation(false);
+
+        setPendingRideRequest(null);
+
+        await loadRides();
+
+        return;
+
+      }
+
+      if (Number(currentRide.available_seats) < selectedSeats) {
+
+        notify("Not enough seats are available now. Please select again.");
+
+        setShowRideConfirmation(false);
+
+        setPendingRideRequest(null);
+
+        await loadRides();
 
         return;
 
@@ -859,7 +998,11 @@ export default function Home() {
 
         passenger_name: passengerName,
 
-        passenger_phone: user.user_metadata?.phone || user.phone || "",
+        passenger_phone: passengerPhone,
+
+        seats_requested: selectedSeats,
+
+        status: "pending",
 
       });
 
@@ -891,7 +1034,15 @@ export default function Home() {
 
       setPendingRideRequest(null);
 
-      notify("Your ride request has been sent successfully!");
+      setSelectedSeats(1);
+
+      notify(
+
+        `Your request for ${selectedSeats} seat${selectedSeats > 1 ? "s" : ""} has been sent!`
+
+      );
+
+      await loadRides();
 
     } catch (error) {
 
@@ -909,9 +1060,13 @@ export default function Home() {
 
   const cancelRideRequest = () => {
 
+    if (isSubmittingRequest) return;
+
     setShowRideConfirmation(false);
 
     setPendingRideRequest(null);
+
+    setSelectedSeats(1);
 
     notify("Ride request cancelled.");
 
@@ -965,7 +1120,9 @@ export default function Home() {
 <div className="hero-inner">
 <div className="hero-copy">
 <div className="eyebrow">
-<span className="pulse"></span> THE SMARTER WAY TO GET TO WORK
+<span className="pulse"></span>
+
+              THE SMARTER WAY TO GET TO WORK
 </div>
 <h1>
 
@@ -1307,9 +1464,9 @@ export default function Home() {
 
           )}
 <div className="booking-foot">
-<ShieldCheck size={15} /> OffiGO is designed around trusted
+<ShieldCheck size={15} />
 
-            workplace commuting. Demo data only — no real bookings yet.
+            OffiGO is designed around trusted workplace commuting.
 </div>
 </div>
 </section>
@@ -1322,9 +1479,9 @@ export default function Home() {
 
               {search
 
-                ? `Showing demo ${mode.toLowerCase()} rides for ${from} → ${to}.`
+                ? `Showing ${mode.toLowerCase()} rides for ${from} → ${to}.`
 
-                : "A glimpse of how your daily ride community could look."}
+                : "Find colleagues travelling your way."}
 </p>
 </div>
 <button
@@ -1340,7 +1497,8 @@ export default function Home() {
             }}
 >
 
-            {showAll ? "Show featured" : "View all rides"} <ArrowRight size={16} />
+            {showAll ? "Show featured" : "View all rides"}
+<ArrowRight size={16} />
 </button>
 </div>
 <div className="ride-grid">
@@ -1348,7 +1506,10 @@ export default function Home() {
           {(showAll ? filtered : filtered.slice(0, 3)).map((r) => (
 <article className="ride-card" key={r.id}>
 <div className="ride-card-top">
-<div className={`person-avatar ${r.color}`}>{r.initials}</div>
+<div className={`person-avatar ${r.color}`}>
+
+                  {r.initials}
+</div>
 <div className="person-info">
 <b>{r.name}</b>
 <span>{r.role}</span>
@@ -1371,13 +1532,54 @@ export default function Home() {
 <div className="ride-meta">
 <span>
 
-                  {r.type === "Car" ? <CarFront size={15} /> : <Bike size={15} />}
+                  {r.type === "Car"
 
-                  {" "}{r.type} · {r.seats} seat{r.seats > 1 ? "s" : ""}
+                    ? <CarFront size={15} />
+
+                    : <Bike size={15} />}
+
+                  {" "}{r.type} · {r.seats} available
 </span>
-<strong>{money(r.price)}<small>/seat</small></strong>
+<strong>
+
+                  {money(r.price)}<small>/seat</small>
+</strong>
 </div>
-<button className="request-btn" onClick={() => setSelected(r)}>
+<div
+
+                style={{
+
+                  display: "flex",
+
+                  justifyContent: "space-between",
+
+                  alignItems: "center",
+
+                  margin: "10px 0 14px",
+
+                  fontSize: "12px",
+
+                  color: "var(--muted)",
+
+                }}
+>
+<span>
+<Check size={13} style={{ display: "inline", verticalAlign: "middle" }} />
+
+                  {" "}{r.bookedSeats} booked
+</span>
+<span>
+<Users size={13} style={{ display: "inline", verticalAlign: "middle" }} />
+
+                  {" "}{r.seats} seats left
+</span>
+</div>
+<button
+
+                className="request-btn"
+
+                onClick={() => openRideDetails(r)}
+>
 
                 View ride <ArrowUpRight size={16} />
 </button>
@@ -1389,7 +1591,7 @@ export default function Home() {
         {filtered.length === 0 && (
 <div className="empty-state">
 <Compass size={30} />
-<b>No demo rides found</b>
+<b>No rides found</b>
 <span>
 
               Try another vehicle type or adjust your pickup and destination.
@@ -1574,17 +1776,107 @@ export default function Home() {
 <span><Clock3 /> {selected.time}</span>
 <span>
 
-                {selected.type === "Car" ? <CarFront /> : <Bike />} {selected.type}
+                {selected.type === "Car" ? <CarFront /> : <Bike />}
+
+                {" "}{selected.type}
 </span>
 <span><Users /> {selected.seats} seats available</span>
 <span><Wallet /> {money(selected.price)} / seat</span>
 </div>
+<div
+
+              style={{
+
+                padding: "12px",
+
+                borderRadius: "10px",
+
+                background: "rgba(37, 99, 235, 0.07)",
+
+                margin: "14px 0",
+
+                fontSize: "13px",
+
+              }}
+>
+<b>{selected.bookedSeats} seats booked</b>
+<span style={{ display: "block", marginTop: "4px", color: "var(--muted)" }}>
+
+                {selected.seats} seats are currently available.
+</span>
+</div>
+<div className="field" style={{ marginBottom: "14px" }}>
+<label><Users size={14} /> SELECT NUMBER OF SEATS</label>
+<div className="stepper">
+<button
+
+                  type="button"
+
+                  disabled={selectedSeats <= 1}
+
+                  onClick={() => changeSelectedSeats(selectedSeats - 1)}
+>
+<Minus size={14} />
+</button>
+<b>{selectedSeats}</b>
+<button
+
+                  type="button"
+
+                  disabled={
+
+                    selected.type === "Bike" ||
+
+                    selectedSeats >= selected.seats
+
+                  }
+
+                  onClick={() => changeSelectedSeats(selectedSeats + 1)}
+>
+<Plus size={14} />
+</button>
+</div>
+<small style={{ display: "block", marginTop: "7px", color: "var(--muted)" }}>
+
+                Maximum {selected.type === "Bike" ? 1 : selected.seats} seat(s) available.
+</small>
+</div>
+<div
+
+              style={{
+
+                display: "flex",
+
+                justifyContent: "space-between",
+
+                alignItems: "center",
+
+                padding: "12px 0",
+
+                borderTop: "1px solid var(--border)",
+
+                marginBottom: "12px",
+
+              }}
+>
+<span style={{ color: "var(--muted)", fontSize: "13px" }}>
+
+                Total contribution
+</span>
+<strong style={{ fontSize: "20px" }}>
+
+                {money(selected.price * selectedSeats)}
+</strong>
+</div>
 <div className="modal-note">
-<ShieldCheck size={18} /> Sign in to request to join this ride.
+<ShieldCheck size={18} />
+
+              Sign in to request to join this ride.
 </div>
 <button className="search-btn full" onClick={requestToJoin}>
 
-              Request to join <ArrowRight size={17} />
+              Request {selectedSeats} seat{selectedSeats > 1 ? "s" : ""}
+<ArrowRight size={17} />
 </button>
 </div>
 </div>
@@ -1645,11 +1937,11 @@ export default function Home() {
 <div className="modal-kicker">CONFIRM YOUR RIDE</div>
 <h2 style={{ marginBottom: "10px" }}>
 
-              You want to proceed with booking of this ride?
+              Confirm your ride request?
 </h2>
 <p style={{ color: "var(--muted)", marginBottom: "20px" }}>
 
-              Please review your selected ride before sending the request.
+              Please review your selected ride and seats before sending the request.
 </p>
 <div className="ride-card-top modal-person">
 <div className={`person-avatar ${pendingRideRequest.color}`}>
@@ -1670,17 +1962,27 @@ export default function Home() {
 <span><Clock3 /> {pendingRideRequest.time}</span>
 <span>
 
-                {pendingRideRequest.type === "Car" ? <CarFront /> : <Bike />}
+                {pendingRideRequest.type === "Car"
+
+                  ? <CarFront />
+
+                  : <Bike />}
 
                 {" "}{pendingRideRequest.type}
 </span>
-<span><Users /> {pendingRideRequest.seats} seats available</span>
-<span><Wallet /> {money(pendingRideRequest.price)} / seat</span>
+<span><Users /> {selectedSeats} seat(s) requested</span>
+<span>
+<Wallet />
+
+                {money(pendingRideRequest.price * selectedSeats)} total
+</span>
 </div>
 <div className="modal-note">
 <ShieldCheck size={18} />
 
-              Your request will be sent to the ride owner for approval.
+              Your request will be sent to the ride owner for approval. Seats
+
+              will be deducted only after approval.
 </div>
 <button
 
@@ -1691,7 +1993,7 @@ export default function Home() {
               onClick={confirmRideRequest}
 >
 
-              {isSubmittingRequest ? "Sending request..." : "Yes, proceed"}
+              {isSubmittingRequest ? "Sending request..." : "Yes, send request"}
 
               {!isSubmittingRequest && <ArrowRight size={17} />}
 </button>
@@ -1749,11 +2051,10 @@ export default function Home() {
 <div className="modal-note">
 <ShieldCheck size={18} />
 
-  Your registered name, mobile number and company details
+              Your registered name, mobile number and company details will
 
-  will automatically be fetched from your OffiGO profile.
+              automatically be fetched from your OffiGO profile.
 </div>
- 
 <div className="modal-route">
 <b>{offerFrom}</b>
 <MoveRight />
@@ -1764,11 +2065,11 @@ export default function Home() {
 <span><Clock3 /> {offerTime}</span>
 <span>
 
-                {mode === "Car" ? <CarFront /> : <Bike />} {mode}
+                {mode === "Car" ? <CarFront /> : <Bike />}
+
+                {" "}{mode}
 </span>
-<span>
-<Users /> {mode === "Bike" ? 1 : seats} seats
-</span>
+<span><Users /> {mode === "Bike" ? 1 : seats} seats</span>
 <span><Wallet /> {money(Number(price))} / seat</span>
 </div>
 <div className="modal-note">
