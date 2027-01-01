@@ -38,6 +38,12 @@ import {
 
   AlertCircle,
 
+  X,
+
+  Ban,
+
+  AlertTriangle,
+
 } from "lucide-react";
 
 type Ride = {
@@ -69,6 +75,12 @@ type Ride = {
   created_at: string;
 
   user_id: string;
+
+  status?: string;
+
+  cancellation_reason?: string | null;
+
+  cancelled_at?: string | null;
 
 };
 
@@ -102,6 +114,16 @@ export default function MyRidesPage() {
 
   const [expandedRide, setExpandedRide] = useState<string | null>(null);
 
+  const [cancelRide, setCancelRide] = useState<Ride | null>(null);
+
+  const [cancelReason, setCancelReason] = useState("");
+
+  const [cancelling, setCancelling] = useState(false);
+
+  const [cancelError, setCancelError] = useState("");
+
+  const [successMessage, setSuccessMessage] = useState("");
+
   const loadMyRides = useCallback(async () => {
 
     setLoading(true);
@@ -130,8 +152,6 @@ export default function MyRidesPage() {
 
       }
 
-      // Fetch rides offered by the logged-in user
-
       const { data: rideData, error: rideError } = await supabase
 
         .from("rides")
@@ -155,8 +175,6 @@ export default function MyRidesPage() {
         return;
 
       }
-
-      // Fetch requests related to these rides
 
       const rideIds = myRides.map((ride) => ride.id);
 
@@ -258,13 +276,19 @@ export default function MyRidesPage() {
 
   };
 
-  const getRideStatus = (date: string) => {
+  const getRideStatus = (ride: Ride) => {
+
+    if (ride.status?.toLowerCase() === "cancelled") {
+
+      return "Cancelled";
+
+    }
 
     const today = new Date();
 
     today.setHours(0, 0, 0, 0);
 
-    const rideDate = new Date(date + "T00:00:00");
+    const rideDate = new Date(ride.ride_date + "T00:00:00");
 
     return rideDate < today ? "Completed" : "Upcoming";
 
@@ -310,15 +334,146 @@ export default function MyRidesPage() {
 
   };
 
+  const openCancelPopup = (ride: Ride) => {
+
+    setCancelRide(ride);
+
+    setCancelReason("");
+
+    setCancelError("");
+
+  };
+
+  const closeCancelPopup = () => {
+
+    if (cancelling) return;
+
+    setCancelRide(null);
+
+    setCancelReason("");
+
+    setCancelError("");
+
+  };
+
+  const handleCancelRide = async () => {
+
+    if (!cancelRide) return;
+
+    const reason = cancelReason.trim();
+
+    if (!reason) {
+
+      setCancelError("Please enter a reason for cancelling this ride.");
+
+      return;
+
+    }
+
+    if (reason.length < 5) {
+
+      setCancelError("Please enter a little more detail about the reason.");
+
+      return;
+
+    }
+
+    setCancelling(true);
+
+    setCancelError("");
+
+    setSuccessMessage("");
+
+    try {
+
+      const { data, error: rpcError } = await supabase.rpc(
+
+        "cancel_offigo_ride",
+
+        {
+
+          p_ride_id: cancelRide.id,
+
+          p_reason: reason,
+
+        }
+
+      );
+
+      if (rpcError) throw rpcError;
+
+      if (!data) {
+
+        throw new Error(
+
+          "This ride could not be cancelled. It may already be cancelled or you may not have permission."
+
+        );
+
+      }
+
+      setRides((currentRides) =>
+
+        currentRides.map((ride) =>
+ride.id === cancelRide.id
+
+            ? {
+
+                ...ride,
+
+                status: "cancelled",
+
+                cancellation_reason: reason,
+
+                cancelled_at: new Date().toISOString(),
+
+              }
+
+            : ride
+
+        )
+
+      );
+
+      setSuccessMessage(
+
+        "Ride cancelled successfully. Passengers have been notified."
+
+      );
+
+      setCancelRide(null);
+
+      setCancelReason("");
+
+      await loadMyRides();
+
+    } catch (err: any) {
+
+      console.error("Cancel Ride Error:", err);
+
+      setCancelError(
+
+        err?.message || "Unable to cancel this ride. Please try again."
+
+      );
+
+    } finally {
+
+      setCancelling(false);
+
+    }
+
+  };
+
   const totalUpcoming = rides.filter(
 
-    (ride) => getRideStatus(ride.ride_date) === "Upcoming"
+    (ride) => getRideStatus(ride) === "Upcoming"
 
   ).length;
 
   const totalCompleted = rides.filter(
 
-    (ride) => getRideStatus(ride.ride_date) === "Completed"
+    (ride) => getRideStatus(ride) === "Completed"
 
   ).length;
 
@@ -371,6 +526,29 @@ export default function MyRidesPage() {
 </button>
 </div>
 
+          {/* Success Message */}
+
+          {successMessage && (
+<div className="mb-5 flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-4">
+<CheckCircle2 className="mt-0.5 shrink-0 text-green-600" size={20} />
+<div className="flex-1">
+<p className="text-sm font-semibold text-green-800">
+
+                  {successMessage}
+</p>
+</div>
+<button
+
+                onClick={() => setSuccessMessage("")}
+
+                className="text-green-700"
+>
+<X size={18} />
+</button>
+</div>
+
+          )}
+
           {/* Summary Cards */}
 <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-3">
 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -409,7 +587,13 @@ export default function MyRidesPage() {
 
           {loading && (
 <div className="rounded-2xl border border-slate-200 bg-white py-16 text-center">
-<RefreshCw className="mx-auto mb-3 animate-spin text-blue-600" size={30} />
+<RefreshCw
+
+                className="mx-auto mb-3 animate-spin text-blue-600"
+
+                size={30}
+
+              />
 <p className="text-sm font-medium text-slate-500">
 
                 Loading your rides...
@@ -487,7 +671,9 @@ export default function MyRidesPage() {
 </h2>
 <p className="mt-1 text-sm text-slate-500">
 
-                  Select a ride to see its complete details and passenger requests.
+                  Select a ride to see its complete details and passenger
+
+                  requests.
 </p>
 </div>
 
@@ -499,7 +685,9 @@ export default function MyRidesPage() {
 
                 const isExpanded = expandedRide === ride.id;
 
-                const rideStatus = getRideStatus(ride.ride_date);
+                const rideStatus = getRideStatus(ride);
+
+                const isCancelled = rideStatus === "Cancelled";
 
                 return (
 <div
@@ -519,6 +707,10 @@ export default function MyRidesPage() {
                             rideStatus === "Upcoming"
 
                               ? "border-green-200 bg-green-50 text-green-700"
+
+                              : rideStatus === "Cancelled"
+
+                              ? "border-red-200 bg-red-50 text-red-700"
 
                               : "border-slate-200 bg-slate-100 text-slate-600"
 
@@ -608,7 +800,10 @@ export default function MyRidesPage() {
 </p>
 </div>
 <div>
-<p className="text-xs text-slate-400">Requests Received</p>
+<p className="text-xs text-slate-400">
+
+                            Requests Received
+</p>
 <p className="mt-1 font-bold text-slate-900">
 
                             {rideRequests.length}
@@ -621,10 +816,59 @@ export default function MyRidesPage() {
 
                     {isExpanded && (
 <div className="border-t border-slate-200 bg-slate-50 p-5 sm:p-6">
-<h3 className="mb-4 text-lg font-extrabold text-slate-900">
+<div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+<h3 className="text-lg font-extrabold text-slate-900">
 
-                          Ride Details
+                            Ride Details
 </h3>
+
+                          {!isCancelled && rideStatus === "Upcoming" && (
+<button
+
+                              onClick={() => openCancelPopup(ride)}
+
+                              className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-bold text-red-600 transition hover:bg-red-100"
+>
+<Ban size={16} />
+
+                              Cancel Ride
+</button>
+
+                          )}
+</div>
+
+                        {isCancelled && (
+<div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4">
+<div className="flex items-start gap-3">
+<XCircle
+
+                                className="mt-0.5 shrink-0 text-red-600"
+
+                                size={20}
+
+                              />
+<div>
+<p className="font-bold text-red-800">
+
+                                  This ride has been cancelled
+</p>
+
+                                {ride.cancellation_reason && (
+<p className="mt-2 text-sm text-red-700">
+<span className="font-semibold">
+
+                                      Reason:
+</span>{" "}
+
+                                    {ride.cancellation_reason}
+</p>
+
+                                )}
+</div>
+</div>
+</div>
+
+                        )}
 <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
 <div className="rounded-xl border border-slate-200 bg-white p-4">
 <p className="text-xs font-medium text-slate-400">
@@ -721,7 +965,13 @@ export default function MyRidesPage() {
 
                           {rideRequests.length === 0 ? (
 <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center">
-<Users className="mx-auto mb-2 text-slate-400" size={25} />
+<Users
+
+                                className="mx-auto mb-2 text-slate-400"
+
+                                size={25}
+
+                              />
 <p className="text-sm font-medium text-slate-500">
 
                                 No passenger requests for this ride yet.
@@ -805,7 +1055,9 @@ export default function MyRidesPage() {
                                   {request.status === "pending" && (
 <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-amber-700">
 
-                                      Contact details will be available after approval.
+                                      Contact details will be available after
+
+                                      approval.
 </p>
 
                                   )}
@@ -829,6 +1081,173 @@ export default function MyRidesPage() {
           )}
 </div>
 </div>
+
+      {/* Cancel Ride Confirmation Popup */}
+
+      {cancelRide && (
+<div
+
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 px-4 py-6 backdrop-blur-sm"
+
+          onClick={closeCancelPopup}
+>
+<div
+
+            className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl"
+
+            onClick={(e) => e.stopPropagation()}
+>
+<div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+<div className="flex items-center gap-3">
+<div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
+<Ban size={21} />
+</div>
+<div>
+<h2 className="text-lg font-extrabold text-slate-900">
+
+                    Cancel This Ride?
+</h2>
+<p className="text-xs text-slate-500">
+
+                    Passengers will be notified.
+</p>
+</div>
+</div>
+<button
+
+                onClick={closeCancelPopup}
+
+                disabled={cancelling}
+
+                className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+>
+<X size={20} />
+</button>
+</div>
+<div className="p-5">
+<div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+<p className="text-xs font-medium text-slate-500">
+
+                  Your ride
+</p>
+<p className="mt-1 font-bold text-slate-900">
+
+                  {cancelRide.from_location} → {cancelRide.to_location}
+</p>
+<p className="mt-1 text-xs text-slate-500">
+
+                  {formatDate(cancelRide.ride_date)} ·{" "}
+
+                  {formatTime(cancelRide.departure_time)}
+</p>
+</div>
+<div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+<AlertTriangle
+
+                  size={18}
+
+                  className="mt-0.5 shrink-0 text-amber-600"
+
+                />
+<p className="text-xs leading-relaxed text-amber-800">
+
+                  Cancelling this ride will notify all passengers who have
+
+                  pending or approved requests.
+</p>
+</div>
+<label className="mb-2 block text-sm font-bold text-slate-800">
+
+                Reason for cancelling this ride
+<span className="ml-1 text-red-500">*</span>
+</label>
+<textarea
+
+                value={cancelReason}
+
+                onChange={(e) => {
+
+                  setCancelReason(e.target.value);
+
+                  setCancelError("");
+
+                }}
+
+                rows={4}
+
+                maxLength={500}
+
+                placeholder="Please tell passengers why you need to cancel this ride..."
+
+                disabled={cancelling}
+
+                className="w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50"
+
+              />
+<div className="mt-1 flex justify-between text-xs text-slate-400">
+<span>Minimum 5 characters</span>
+<span>{cancelReason.length}/500</span>
+</div>
+
+              {cancelError && (
+<div className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3">
+<AlertCircle
+
+                    size={16}
+
+                    className="mt-0.5 shrink-0 text-red-600"
+
+                  />
+<p className="text-xs font-medium text-red-700">
+
+                    {cancelError}
+</p>
+</div>
+
+              )}
+<div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row">
+<button
+
+                  onClick={closeCancelPopup}
+
+                  disabled={cancelling}
+
+                  className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+>
+
+                  Go Back
+</button>
+<button
+
+                  onClick={handleCancelRide}
+
+                  disabled={cancelling || !cancelReason.trim()}
+
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+>
+
+                  {cancelling ? (
+<>
+<RefreshCw size={16} className="animate-spin" />
+
+                      Cancelling...
+</>
+
+                  ) : (
+<>
+<Ban size={16} />
+
+                      Confirm Cancel
+</>
+
+                  )}
+</button>
+</div>
+</div>
+</div>
+</div>
+
+      )}
 </UserPageLayout>
 
   );
