@@ -54,6 +54,12 @@ type NotificationItem = {
 
 };
 
+type HeaderProfile = {
+
+  profile_picture_url: string | null;
+
+};
+
 export default function AppHeader() {
 
   const router = useRouter();
@@ -71,6 +77,10 @@ export default function AppHeader() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   const [authDisplayName, setAuthDisplayName] = useState("My Account");
+
+  const [headerProfilePicture, setHeaderProfilePicture] = useState("");
+
+  const [currentUserId, setCurrentUserId] = useState("");
 
   const [toast, setToast] = useState("");
 
@@ -162,13 +172,17 @@ export default function AppHeader() {
 
     supabase.auth.getSession().then(({ data: { session } }) => {
 
-      setIsLoggedIn(!!session);
+      const user = session?.user;
+
+      setIsLoggedIn(!!user);
+
+      setCurrentUserId(user?.id || "");
 
       setAuthDisplayName(
 
-        session?.user?.user_metadata?.full_name ||
+        user?.user_metadata?.full_name ||
 
-          session?.user?.email ||
+          user?.email ||
 
           "My Account"
 
@@ -182,13 +196,17 @@ export default function AppHeader() {
 
     } = supabase.auth.onAuthStateChange((_event, session) => {
 
-      setIsLoggedIn(!!session);
+      const user = session?.user;
+
+      setIsLoggedIn(!!user);
+
+      setCurrentUserId(user?.id || "");
 
       setAuthDisplayName(
 
-        session?.user?.user_metadata?.full_name ||
+        user?.user_metadata?.full_name ||
 
-          session?.user?.email ||
+          user?.email ||
 
           "My Account"
 
@@ -200,6 +218,8 @@ export default function AppHeader() {
 
         setNotificationOpen(false);
 
+        setHeaderProfilePicture("");
+
       }
 
     });
@@ -207,6 +227,106 @@ export default function AppHeader() {
     return () => subscription.unsubscribe();
 
   }, []);
+
+  // Load profile picture and listen for profile picture updates
+
+  useEffect(() => {
+
+    if (!currentUserId) {
+
+      setHeaderProfilePicture("");
+
+      return;
+
+    }
+
+    let isActive = true;
+
+    const loadProfilePicture = async () => {
+
+      const { data, error } = await supabase
+
+        .from("profiles")
+
+        .select("profile_picture_url")
+
+        .eq("id", currentUserId)
+
+        .maybeSingle();
+
+      if (error) {
+
+        console.error("Header profile picture error:", error);
+
+        return;
+
+      }
+
+      if (isActive) {
+
+        setHeaderProfilePicture(
+
+          data?.profile_picture_url || ""
+
+        );
+
+      }
+
+    };
+
+    void loadProfilePicture();
+
+    const profileChannel = supabase
+
+      .channel(`offigo-header-profile-${currentUserId}`)
+
+      .on(
+
+        "postgres_changes",
+
+        {
+
+          event: "UPDATE",
+
+          schema: "public",
+
+          table: "profiles",
+
+          filter: `id=eq.${currentUserId}`,
+
+        },
+
+        (payload) => {
+
+          const updatedProfile =
+
+            payload.new as HeaderProfile;
+
+          if (isActive) {
+
+            setHeaderProfilePicture(
+
+              updatedProfile.profile_picture_url || ""
+
+            );
+
+          }
+
+        }
+
+      )
+
+      .subscribe();
+
+    return () => {
+
+      isActive = false;
+
+      void supabase.removeChannel(profileChannel);
+
+    };
+
+  }, [currentUserId]);
 
   // Load notifications and subscribe to Supabase Realtime
 
@@ -270,8 +390,6 @@ export default function AppHeader() {
 
       if (error || !user || !isActive) return;
 
-      // Subscribe first, then fetch latest notifications.
-
       notificationChannel = supabase
 
         .channel(`offigo-notifications-${user.id}`)
@@ -321,8 +439,6 @@ export default function AppHeader() {
           }
 
         });
-
-      // Initial fetch also runs independently of subscription status.
 
       await loadNotifications(user.id);
 
@@ -636,8 +752,6 @@ export default function AppHeader() {
 
     }
 
-    // Fallback for other notification types having related IDs
-
     if (requestId) {
 
       return `/user/my-requests?requestId=${encodeURIComponent(requestId)}`;
@@ -672,11 +786,7 @@ export default function AppHeader() {
 
     }
 
-    // Close notification panel
-
     setNotificationOpen(false);
-
-    // Update local notification state immediately
 
     setNotifications((previous) =>
 
@@ -690,8 +800,6 @@ item.id === notification.id
       )
 
     );
-
-    // Mark only the clicked notification as read
 
     if (!notification.is_read) {
 
@@ -867,7 +975,22 @@ item.id === notification.id
 
                       }}
 >
+
+                      {headerProfilePicture ? (
+<img
+
+                          src={headerProfilePicture}
+
+                          alt="Profile"
+
+                          className="offigo-header-avatar"
+
+                        />
+
+                      ) : (
 <UserRound size={18} />
+
+                      )}
 <span>{authDisplayName}</span>
 <ChevronDown size={15} />
 </button>
@@ -1045,6 +1168,26 @@ item.id === notification.id
           text-overflow: ellipsis;
 
           white-space: nowrap;
+
+        }
+
+        .offigo-header-avatar {
+
+          width: 30px;
+
+          height: 30px;
+
+          min-width: 30px;
+
+          border-radius: 50%;
+
+          object-fit: cover;
+
+          border: 2px solid rgba(255, 255, 255, 0.85);
+
+          background: #e0f2fe;
+
+          display: block;
 
         }
 
